@@ -1,0 +1,15 @@
+.header {
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.header-logo {
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity var(--transition-fast);
+}
+
+.header-logo:hover {
+  opacity: 0.85;
+}

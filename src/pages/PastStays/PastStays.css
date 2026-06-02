@@ -1,0 +1,13 @@
+.stays-timeline {
+  position: relative;
+}
+
+.stay-card {
+  transition: all 250ms ease;
+  border: 1px solid var(--color-border-light);
+}
+
+.stay-card:hover {
+  box-shadow: var(--shadow-lg) !important;
+  transform: translateY(-2px) !important;
+}

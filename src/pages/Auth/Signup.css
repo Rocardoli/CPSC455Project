@@ -1,0 +1,70 @@
+.signup-page {
+  display: flex;
+  min-height: calc(100vh - var(--header-height));
+}
+
+.signup-sidebar {
+  display: none;
+  width: 420px;
+  min-height: 100%;
+  background: linear-gradient(135deg, #1A1A2E 0%, #16213E 40%, #0F3460 100%);
+  padding: var(--space-3xl);
+  position: relative;
+  overflow: hidden;
+}
+
+.signup-sidebar::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255, 56, 92, 0.15) 0%, transparent 50%);
+  animation: float 8s ease-in-out infinite;
+}
+
+.signup-sidebar-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: 100%;
+}
+
+.signup-form-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl) var(--space-lg);
+}
+
+.signup-step {
+  animation: fadeInUp 0.4s ease-out;
+}
+
+.signup-photo-upload {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 2px dashed var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all var(--transition-normal);
+  overflow: hidden;
+}
+
+.signup-photo-upload:hover {
+  border-color: var(--color-primary);
+  background: rgba(255, 56, 92, 0.04);
+}
+
+@media (min-width: 900px) {
+  .signup-sidebar {
+    display: flex;
+  }
+}
