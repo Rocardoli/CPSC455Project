@@ -1,3 +1,5 @@
+const filter = require("./services/filter");
+
 const express = require('express');
 const app = express();
 const cors = require('cors');
@@ -10,4 +12,10 @@ app.listen(8080, () => {
 
 app.get('/', (req, res) => {
       res.send('Test');
+})
+
+app.get('/filter-listings', (req, res) => {
+      filter.filteredListings().then((result) => {
+            res.send(result);
+      });
 })
