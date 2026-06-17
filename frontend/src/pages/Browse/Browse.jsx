@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
+import axios from "axios";
 import {
   Box, Typography, TextField, Button, Chip, Drawer, Slider, Radio,
   RadioGroup, FormControlLabel, FormControl, FormLabel, Select, MenuItem,
@@ -41,6 +42,7 @@ export default function Browse() {
   const [sortBy, setSortBy] = useState('rating');
 
   const [filters, setFilters] = useState({
+    default: true,
     minRating: 1,
     gender: 'Any',
     ageRange: [18, 40],
@@ -49,9 +51,24 @@ export default function Browse() {
     maxStay: 30,
   });
 
-  const filteredListings = useMemo(() => {
-    let result = [...listings];
+  function applyFilter() {
+    setFilters({ ...filters, default: false })
+    axios.get("http://localhost:8080/filter/filter-listings", {
+        params: {
+            filters: filters
+        }
+    }).then((result) => {
+      // TODO: Update listings set
+    });
+  }
 
+  // Edit this function
+  const filteredListings = useMemo(() => {
+
+    let result = [...listings];
+    console.log(test);
+
+    // TODO: Update to search results returned by API call
     if (searchLocation.trim()) {
       const q = searchLocation.toLowerCase();
       result = result.filter(l =>
@@ -60,12 +77,15 @@ export default function Browse() {
       );
     }
 
+    // TODO: Remove
     if (activeCategory !== 'All') {
       result = result.filter(l => l.tags.some(t => t.toLowerCase() === activeCategory.toLowerCase()));
     }
 
+    // TODO: Remove
     result = result.filter(l => l.rating >= filters.minRating);
 
+    // TODO: Remove
     if (filters.universities.length > 0) {
       result = result.filter(l => {
         const host = getUserById(l.hostId);
@@ -73,6 +93,7 @@ export default function Browse() {
       });
     }
 
+    // TODO: Remove
     if (filters.languages.length > 0) {
       result = result.filter(l => {
         const host = getUserById(l.hostId);
@@ -80,6 +101,7 @@ export default function Browse() {
       });
     }
 
+    // TODO: Update to sort results returned by API call
     switch (sortBy) {
       case 'rating': result.sort((a, b) => b.rating - a.rating); break;
       case 'reviews': result.sort((a, b) => b.reviewCount - a.reviewCount); break;
@@ -88,7 +110,7 @@ export default function Browse() {
     }
 
     return result;
-  }, [searchLocation, activeCategory, filters, sortBy]);
+  }, [searchLocation, activeCategory, filters, sortBy]);  // TODO: Change just update on changes to 'listings', 'activeCategory', and 'searchLocation'
 
   const activeFilterCount = [
     filters.minRating > 1,
@@ -317,12 +339,16 @@ export default function Browse() {
         <Box sx={{ display: 'flex', gap: 2, p: 3, borderTop: '1px solid', borderColor: 'divider', backgroundColor: 'background.paper' }}>
           <Button
             fullWidth variant="outlined"
-            onClick={() => setFilters({ minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], maxStay: 30 })}
+            onClick={() => setFilters({ default:true, minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], maxStay: 30 })}
           >
             Clear All
           </Button>
-          <Button fullWidth variant="contained" onClick={() => setFiltersOpen(false)}>
-            Show {filteredListings.length} results
+          {/* TODO: MAKE FILTER CALL */}
+          <Button fullWidth variant="contained" onClick={() => {
+              setFiltersOpen(false);
+              applyFilter();
+            }}>
+            Show results
           </Button>
         </Box>
       </Drawer>

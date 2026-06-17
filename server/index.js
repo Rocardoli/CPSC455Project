@@ -14,8 +14,10 @@ app.get('/', (req, res) => {
       res.send('Test');
 })
 
-app.get('/filter-listings', (req, res) => {
-      filter.filteredListings().then((result) => {
+app.get('/filter/filter-listings', (req, res) => {
+      const filters = req.query.filters;
+
+      filter.filteredListings(filters).then((result) => {
             res.send(result);
       });
 })
