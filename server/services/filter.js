@@ -1,3 +1,4 @@
+const {client, db} = require("../config/db");
 
 
 async function setHostPreferences(filters) {
