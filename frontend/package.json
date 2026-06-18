@@ -14,7 +14,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^9.0.1",
     "@mui/material": "^9.0.1",
-    "@mui/x-date-pickers": "^9.3.0",
+    "@mui/x-date-pickers": "^9.6.0",
     "axios": "^1.18.0",
     "dayjs": "^1.11.21",
     "leaflet": "^1.9.4",

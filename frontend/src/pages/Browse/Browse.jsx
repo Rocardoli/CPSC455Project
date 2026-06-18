@@ -49,24 +49,25 @@ export default function Browse() {
     universities: [],
     languages: [],
     maxStay: 30,
+    checkIn: (new Date()).toISOString().split('T')[0],
+    checkOut: (new Date()).toISOString().split('T')[0],
   });
 
   function applyFilter() {
     setFilters({ ...filters, default: false })
-    axios.get("http://localhost:8080/filter/filter-listings", {
-        params: {
-            filters: filters
-        }
-    }).then((result) => {
-      // TODO: Update listings set
-    });
+    // axios.get("http://localhost:8080/filter/filter-listings", {
+    //     params: {
+    //         filters: filters
+    //     }
+    // }).then((result) => {
+    //   // TODO: Update listings set
+    // });
   }
 
   // Edit this function
   const filteredListings = useMemo(() => {
 
     let result = [...listings];
-    console.log(test);
 
     // TODO: Update to search results returned by API call
     if (searchLocation.trim()) {
@@ -332,6 +333,14 @@ export default function Browse() {
               value={filters.maxStay} onChange={(e, v) => setFilters({ ...filters, maxStay: v })}
               min={1} max={30} valueLabelDisplay="auto"
             />
+          </Box>
+
+          {/* Date Range */}
+          <Box>
+            <TextField type="date" label="Check-in" value={filters.checkIn} onChange={e => setFilters({...filters, checkIn: e.target.value}) } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
+          </Box>
+          <Box>
+            <TextField type="date" label="Check-out" value={filters.checkOut} onChange={e => setFilters({...filters, checkOut: e.target.value}) } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
         </Box>
 
