@@ -13,9 +13,11 @@ import {
 } from '@mui/icons-material';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import L from 'leaflet';
-import { listings, getUserById } from '../../data/mockData';
+import { getUserById } from '../../data/mockData';
+import { useAuth } from '../../context/AuthContext';
 import ListingCard from '../../components/ListingCard/ListingCard';
 import './Browse.css';
+import { useEffect } from 'react';
 
 // Fix leaflet marker icon
 delete L.Icon.Default.prototype._getIconUrl;
@@ -27,10 +29,12 @@ L.Icon.Default.mergeOptions({
 
 const CATEGORIES = ['All', 'Host Attending Hackathon', 'Host Attending Internship', 'Host Attending Exchange'];
 
-const UNIVERSITIES = [...new Set(listings.map(l => getUserById(l.hostId)?.university).filter(Boolean))];
+const UNIVERSITIES = ["University of British Columbia", "Simon Fraser University", "McGill University"];
 const ALL_LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese'];
 
 export default function Browse() {
+  const { currentUser, switchUser, allUsers } = useAuth();
+
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
@@ -40,6 +44,9 @@ export default function Browse() {
   const [showMap, setShowMap] = useState(!isMobile);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sortBy, setSortBy] = useState('rating');
+  const [listings, setListings] = useState([]);
+  
+  const [dateError, setDateError] = useState(false);
 
   const [filters, setFilters] = useState({
     default: true,
@@ -48,21 +55,26 @@ export default function Browse() {
     ageRange: [18, 40],
     universities: [],
     languages: [],
-    maxStay: 30,
+    minStay: 1,
     checkIn: (new Date()).toISOString().split('T')[0],
     checkOut: (new Date()).toISOString().split('T')[0],
   });
 
   function applyFilter() {
     setFilters({ ...filters, default: false })
-    // axios.get("http://localhost:8080/filter/filter-listings", {
-    //     params: {
-    //         filters: filters
-    //     }
-    // }).then((result) => {
-    //   // TODO: Update listings set
-    // });
+    axios.get("http://localhost:8080/filter/filter-listings", {
+        params: {
+          id: currentUser.id,
+          filters
+        }
+    }).then((result) => {
+      setListings(result.data.result);
+    });
   }
+
+  useEffect(() => {
+    applyFilter();
+  }, [])
 
   // Edit this function
   const filteredListings = useMemo(() => {
@@ -111,19 +123,33 @@ export default function Browse() {
     }
 
     return result;
-  }, [searchLocation, activeCategory, filters, sortBy]);  // TODO: Change just update on changes to 'listings', 'activeCategory', and 'searchLocation'
+  }, [searchLocation, activeCategory, listings, sortBy]);  // TODO: Change just update on changes to 'listings', 'activeCategory', and 'searchLocation'
 
   const activeFilterCount = [
     filters.minRating > 1,
     filters.gender !== 'Any',
     filters.universities.length > 0,
     filters.languages.length > 0,
-    filters.maxStay < 30,
+    filters.minStay > 1,
   ].filter(Boolean).length;
 
   const mapCenter = filteredListings.length > 0
     ? [filteredListings[0].location.lat, filteredListings[0].location.lng]
     : [45.5, -75.0];
+
+  useMemo(() => {
+    const checkDate = () => {
+      const checkInDate = new Date(filters.checkIn);
+      const checkOutDate = new Date(filters.checkOut);
+
+      if (checkInDate.getTime() > checkOutDate.getTime()) {
+        setDateError(true);
+      } else {
+        setDateError(false);
+      }
+    }
+    checkDate();
+  }, [filters])
 
   return (
     <Box className="browse-page">
@@ -325,22 +351,23 @@ export default function Browse() {
           </FormControl>
           <Divider />
 
-          {/* Max Stay */}
+          {/* Min Stay */}
           <Box sx={{ pb: 2 }}>
-            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Max Stay (days)</Typography>
+            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Min Stay (days)</Typography>
             <Slider
-              id="filter-maxStay"
-              value={filters.maxStay} onChange={(e, v) => setFilters({ ...filters, maxStay: v })}
+              id="filter-minStay"
+              value={filters.minStay} onChange={(e, v) => setFilters({ ...filters, minStay: v })}
               min={1} max={30} valueLabelDisplay="auto"
             />
           </Box>
 
           {/* Date Range */}
+          {dateError && <Typography variant="caption" fontWeight={600} style={{color: "red"}}>Error: Check-in date must be before or on the same day as the check-out day.</Typography>}
           <Box>
-            <TextField type="date" label="Check-in" value={filters.checkIn} onChange={e => setFilters({...filters, checkIn: e.target.value}) } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
+            <TextField type="date" label="Check-in" value={filters.checkIn} onChange={e => {setFilters({...filters, checkIn: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
           <Box>
-            <TextField type="date" label="Check-out" value={filters.checkOut} onChange={e => setFilters({...filters, checkOut: e.target.value}) } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
+            <TextField type="date" label="Check-out" value={filters.checkOut} onChange={e => {setFilters({...filters, checkOut: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
         </Box>
 
@@ -348,12 +375,12 @@ export default function Browse() {
         <Box sx={{ display: 'flex', gap: 2, p: 3, borderTop: '1px solid', borderColor: 'divider', backgroundColor: 'background.paper' }}>
           <Button
             fullWidth variant="outlined"
-            onClick={() => setFilters({ default:true, minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], maxStay: 30 })}
+            onClick={() => setFilters({ default:true, minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], minStay: 1 })}
           >
             Clear All
           </Button>
           {/* TODO: MAKE FILTER CALL */}
-          <Button fullWidth variant="contained" onClick={() => {
+          <Button fullWidth disabled={dateError} variant="contained" onClick={() => {
               setFiltersOpen(false);
               applyFilter();
             }}>

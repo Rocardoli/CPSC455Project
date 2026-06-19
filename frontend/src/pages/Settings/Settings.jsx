@@ -63,6 +63,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
 import './Settings.css';
+import axios from 'axios';
 
 const AVAILABLE_LANGUAGES = [
   'English', 'French', 'Mandarin', 'Spanish', 'Hindi', 'Japanese',
@@ -97,11 +98,11 @@ export default function Settings() {
 
   // --- Guest Preferences ---
   const guestPrefs = currentUser?.preferences?.guest || {};
-  const [guestGender, setGuestGender] = useState(guestPrefs.genderPreference || 'Any');
-  const [guestAgeRange, setGuestAgeRange] = useState(guestPrefs.ageRange || [18, 35]);
-  const [guestMaxStay, setGuestMaxStay] = useState(guestPrefs.maxStayDays || 7);
-  const [guestLanguages, setGuestLanguages] = useState(guestPrefs.languages || ['English']);
-  const [guestMinRating, setGuestMinRating] = useState(3.5);
+  const [guestGender, setGuestGender] = useState('Any');
+  const [guestAgeRange, setGuestAgeRange] = useState([18, 40]);
+  const [guestMinStay, setGuestMinStay] = useState(7);
+  const [guestLanguages, setGuestLanguages] = useState(['English']);
+  const [guestMinRating, setGuestMinRating] = useState(2.5);
   const [guestImportance, setGuestImportance] = useState({
     gender: 'preferred',
     age: 'preferred',
@@ -112,10 +113,10 @@ export default function Settings() {
 
   // --- Host Preferences ---
   const hostPrefs = currentUser?.preferences?.host || {};
-  const [hostGender, setHostGender] = useState(hostPrefs.genderPreference || 'Any');
-  const [hostAgeRange, setHostAgeRange] = useState(hostPrefs.ageRange || [18, 40]);
-  const [hostMinRating, setHostMinRating] = useState(hostPrefs.minRating || 3.5);
-  const [hostLanguages, setHostLanguages] = useState(hostPrefs.languages || ['English']);
+  const [hostGender, setHostGender] = useState('Any');
+  const [hostAgeRange, setHostAgeRange] = useState([18, 40]);
+  const [hostMinRating, setHostMinRating] = useState(2.5);
+  const [hostLanguages, setHostLanguages] = useState(['English']);
   const [hostImportance, setHostImportance] = useState(
     hostPrefs.importance || {
       gender: 'preferred',
@@ -124,6 +125,30 @@ export default function Settings() {
       language: 'preferred',
     }
   );
+
+  useMemo(() => {
+    function getPreferences() {
+      axios.get("http://localhost:8080/users/preferences", {
+        params: {
+          id: currentUser.id
+        }
+      }).then((result) => {
+        setGuestGender(result.data.guest.genderPreference);
+        setGuestAgeRange(result.data.guest.ageRange);
+        setGuestMinStay(result.data.guest.minStayDays);
+        setGuestLanguages(result.data.guest.languages);
+        setGuestMinRating(result.data.guest.minRating);
+        // setGuestImportance(result.data.guest.);
+
+        setHostGender(result.data.host.genderPreference);
+        setHostAgeRange(result.data.host.ageRange);
+        setHostMinRating(result.data.host.minRating);
+        setHostLanguages(result.data.host.languages);
+        // setHostImportance(result.data.host.);
+      })
+    }
+    getPreferences();
+  }, [currentUser])
 
   // --- Notifications ---
   const [notifBookings, setNotifBookings] = useState(true);
@@ -180,11 +205,30 @@ export default function Settings() {
   };
 
   const handleSaveGuestPrefs = () => {
-    showSnackbar('Guest preferences saved successfully!');
+    axios.put("http://localhost:8080/users/guest-preferences", {
+      id: currentUser.id,
+      gender: guestGender,
+      ageRange: guestAgeRange,
+      minStay: guestMinStay,
+      languages: guestLanguages,
+      minRating: guestMinRating,
+      importance: guestImportance,
+    }).then(() => {
+      showSnackbar('Guest preferences saved successfully!');
+    });
   };
 
   const handleSaveHostPrefs = () => {
-    showSnackbar('Host preferences saved successfully!');
+    axios.put("http://localhost:8080/users/host-preferences", {
+      id: currentUser.id,
+      gender: hostGender,
+      ageRange: hostAgeRange,
+      languages: hostLanguages,
+      minRating: hostMinRating,
+      importance: hostImportance,
+    }).then(() => {
+      showSnackbar('Host preferences saved successfully!');
+    })
   };
 
   const handleDeleteAccount = () => {
@@ -455,16 +499,16 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Max Stay Length */}
+      {/* Min Stay Length */}
       <div className="preference-row">
         <div className="preference-main">
-          <label>Max Stay Length (Days)</label>
+          <label>Min Stay Length (Days)</label>
           <Box sx={{ mt: 1 }}>
             <TextField
-              id="guest-max-stay"
+              id="guest-min-stay"
               type="number"
-              value={guestMaxStay}
-              onChange={(e) => setGuestMaxStay(Math.max(1, parseInt(e.target.value) || 1))}
+              value={guestMinStay}
+              onChange={(e) => setGuestMinStay(Math.max(1, parseInt(e.target.value) || 1))}
               inputProps={{ min: 1, max: 90 }}
               size="small"
               sx={{ width: 120, '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
@@ -897,7 +941,7 @@ export default function Settings() {
           label="Switch User"
           sx={{ borderRadius: '10px' }}
         >
-          {allUsers.map((user) => (
+          {allUsers.filter((user) => !user.id.includes("user")).map((user) => (
             <MenuItem key={user.id} value={user.id}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
                 <Avatar src={user.profilePicture} sx={{ width: 32, height: 32 }} />
