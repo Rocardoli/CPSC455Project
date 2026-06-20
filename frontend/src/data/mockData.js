@@ -8,6 +8,87 @@
 // Each user can refer up to 5 other users.
 export const users = [
   {
+    id: '6a338d5e42ff6cbc9c8afcdf',
+    firstName: 'Jeff',
+    lastName: 'Joe',
+    email: 'jeff@ubc.ca',
+    university: 'University of British Columbia',
+    profilePicture: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&h=200&fit=crop&crop=face',
+    bio: 'My name is Jeff',
+    gender: 'Male',
+    dateOfBirth: '2000-04-20',
+    languages: ['English', 'French'],
+    phoneNumber: '+1-555-666-7777',
+    guestRating: 3.1,
+    guestReviewCount: 2,
+    hostRating: 3,
+    hostReviewCount: 7,
+    verified: { email: true, university: true, phone: true },
+    referralCode: '1234567890',
+    referredBy: null,
+    referredUsers: ['6a3494109330861858e00f09'],
+    joinedDate: '2025-02-11',
+    lastActive: '2026-06-19',
+    // preferences: {
+    //   guest: { genderPreference: 'Any', ageRange: [18, 35], maxStayDays: 7, languages: ['English'] },
+    //   host: { genderPreference: 'Any', ageRange: [18, 40], minRating: 3.5, languages: ['English'], importance: { gender: 'preferred', age: 'preferred', rating: 'required', language: 'preferred' } }
+    // }
+  },
+  {
+    id: '6a3494109330861858e00f09',
+    firstName: 'Amy',
+    lastName: 'Rose',
+    email: 'amy@sfu.ca',
+    university: 'Simon Fraser University',
+    profilePicture: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&h=200&fit=crop&crop=face',
+    bio: 'My name is Amy',
+    gender: 'Female',
+    dateOfBirth: '1999-04-20',
+    languages: ['English'],
+    phoneNumber: '+1-555-666-8888',
+    guestRating: 4.3,
+    guestReviewCount: 6,
+    hostRating: 3,
+    hostReviewCount: 7,
+    verified: { email: true, university: true, phone: true },
+    referralCode: '0987654321',
+    referredBy: null,
+    referredUsers: ['6a338d5e42ff6cbc9c8afcdf'],
+    joinedDate: '2025-02-08',
+    lastActive: '2026-06-19',
+    // preferences: {
+    //   guest: { genderPreference: 'Any', ageRange: [18, 35], maxStayDays: 7, languages: ['English'] },
+    //   host: { genderPreference: 'Any', ageRange: [18, 40], minRating: 3.5, languages: ['English'], importance: { gender: 'preferred', age: 'preferred', rating: 'required', language: 'preferred' } }
+    // }
+  },
+  {
+    id: '6a3498b79330861858e00f0f',
+    firstName: 'Peter',
+    lastName: 'Griffin',
+    email: 'peter@mcgill.ca',
+    university: 'McGill University',
+    profilePicture: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=200&h=200&fit=crop&crop=face',
+    bio: 'My name is Peter',
+    gender: 'Male',
+    dateOfBirth: '1995-04-20',
+    languages: ['French'],
+    phoneNumber: '+1-555-666-9999',
+    guestRating: 3.1,
+    guestReviewCount: 7,
+    hostRating: 4,
+    hostReviewCount: 2,
+    verified: { email: true, university: true, phone: true },
+    referralCode: '5647382910',
+    referredBy: null,
+    referredUsers: [],
+    joinedDate: '2025-02-08',
+    lastActive: '2026-06-19',
+    // preferences: {
+    //   guest: { genderPreference: 'Any', ageRange: [18, 35], maxStayDays: 7, languages: ['English'] },
+    //   host: { genderPreference: 'Any', ageRange: [18, 40], minRating: 3.5, languages: ['English'], importance: { gender: 'preferred', age: 'preferred', rating: 'required', language: 'preferred' } }
+    // }
+  },
+  {
     id: 'user-1',
     firstName: 'Han',
     lastName: 'Zhang',
@@ -573,5 +654,5 @@ export const getReferrer = (userId) => {
 };
 
 // Current logged-in user (simulated)
-export const CURRENT_USER_ID = 'user-1';
+export const CURRENT_USER_ID = '6a3498b79330861858e00f0f';
 export const getCurrentUser = () => getUserById(CURRENT_USER_ID);
