@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import dayjs from 'dayjs';
 import {
@@ -64,12 +64,63 @@ import { useAuth } from '../../context/AuthContext';
 import {
   getUserById,
   getListingsByHost,
-  getReviewsForUser,
   getReferredUsers,
   getReferrer,
   bookings,
 } from '../../data/mockData';
 import './Profile.css';
+
+import {
+  getUserReviews,
+  getUserRatings,
+} from '../../api/ratingApi';
+
+import { getDatabaseUserId } from '../../api/ratingIdMap';
+
+
+async function loadUserReviews(databaseUserId, setReviewsForUser) {
+  if (!databaseUserId) {
+    setReviewsForUser([]);
+    return;
+  }
+
+  try {
+    const reviews = await getUserReviews(databaseUserId);
+
+    setReviewsForUser(reviews);
+  } catch (error) {
+    console.error('Could not load user reviews', error);
+    setReviewsForUser([]);
+  }
+}
+
+
+async function loadUserRatings(databaseUserId, setUserRatings) {
+  if (!databaseUserId) {
+
+    setUserRatings(null);
+    return;
+  }
+
+  try {
+    const ratings = await getUserRatings(databaseUserId);
+
+    console.log('User ratings from backend:', ratings);
+    setUserRatings(ratings);
+  } catch (error) {
+    console.error('Could not load user ratings', error);
+    setUserRatings(null);
+  }
+}
+
+
+function isGuestReview(review) {
+  return review.reviewType === 'host-to-guest';
+}
+
+function isHostReview(review) {
+  return review.reviewType === 'guest-to-host';
+}
 
 export default function Profile() {
   const { id } = useParams();
@@ -108,12 +159,22 @@ export default function Profile() {
 
   // Data
   const listings = useMemo(() => getListingsByHost(id), [id]);
-  const reviewsForUser = useMemo(() => getReviewsForUser(id), [id]);
+  const [reviewsForUser, setReviewsForUser] = useState([]);
+  const [userRatings, setUserRatings] = useState(null);
+
+  const databaseUserId = getDatabaseUserId(id);
+
+  useEffect(function() {
+    loadUserReviews(databaseUserId, setReviewsForUser);
+
+    loadUserRatings(databaseUserId, setUserRatings);
+  }, [databaseUserId]);
+
   const referredUsers = useMemo(() => getReferredUsers(id), [id]);
   const referrer = useMemo(() => getReferrer(id), [id]);
 
-  const guestReviews = reviewsForUser.filter((r) => r.type === 'host-to-guest');
-  const hostReviews = reviewsForUser.filter((r) => r.type === 'guest-to-host');
+  const guestReviews = reviewsForUser.filter(isGuestReview);
+  const hostReviews = reviewsForUser.filter(isHostReview);
 
   if (!user) {
     return (
@@ -136,6 +197,23 @@ export default function Profile() {
       </Box>
     );
   }
+
+  const guestRating = userRatings
+      ? userRatings.guestRating
+      : user.guestRating;
+
+  const guestReviewCount = userRatings
+      ? userRatings.guestRatingCount
+      : user.guestReviewCount;
+
+  const hostRating = userRatings
+      ? userRatings.hostRating
+      : user.hostRating;
+
+  const hostReviewCount = userRatings
+      ? userRatings.hostRatingCount
+      : user.hostReviewCount;
+
 
   const handleStartEdit = () => {
     setEditForm({
@@ -401,13 +479,13 @@ export default function Profile() {
         <div className="rating-card rating-card--guest animate-fade-in-up">
           <div className="rating-card-label">★ Guest Rating</div>
           <div className="rating-card-value">
-            {user.guestRating.toFixed(1)}
+            {guestRating.toFixed(1)}
             <span className="rating-card-denominator"> / 5</span>
           </div>
           <div className="rating-card-stars">
             <Rating
               id="guest-rating-stars"
-              value={user.guestRating}
+              value={guestRating}
               precision={0.1}
               readOnly
               size="large"
@@ -418,20 +496,20 @@ export default function Profile() {
             />
           </div>
           <div className="rating-card-reviews">
-            {user.guestReviewCount} review{user.guestReviewCount !== 1 ? 's' : ''}
+            {guestReviewCount} review{guestReviewCount !== 1 ? 's' : ''}
           </div>
         </div>
 
         <div className="rating-card rating-card--host animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
           <div className="rating-card-label">★ Host Rating</div>
           <div className="rating-card-value">
-            {user.hostRating.toFixed(1)}
+            {hostRating.toFixed(1)}
             <span className="rating-card-denominator"> / 5</span>
           </div>
           <div className="rating-card-stars">
             <Rating
               id="host-rating-stars"
-              value={user.hostRating}
+              value={hostRating}
               precision={0.1}
               readOnly
               size="large"
@@ -442,7 +520,7 @@ export default function Profile() {
             />
           </div>
           <div className="rating-card-reviews">
-            {user.hostReviewCount} review{user.hostReviewCount !== 1 ? 's' : ''}
+            {hostReviewCount} review{hostReviewCount !== 1 ? 's' : ''}
           </div>
         </div>
       </section>
@@ -888,12 +966,12 @@ export default function Profile() {
 
               {/* Guest Reviews */}
               {reviewSubTab === 0 && (
-                <ReviewsList reviews={guestReviews} type="guest" navigate={navigate} />
+                  <ReviewsList reviews={guestReviews} type="guest" />
               )}
 
               {/* Host Reviews */}
               {reviewSubTab === 1 && (
-                <ReviewsList reviews={hostReviews} type="host" navigate={navigate} />
+                  <ReviewsList reviews={hostReviews} type="host" />
               )}
             </Box>
           )}
@@ -921,66 +999,61 @@ export default function Profile() {
 }
 
 /* ===== Reviews List Sub-component ===== */
-function ReviewsList({ reviews, type, navigate }) {
+function ReviewsList({ reviews, type }) {
   if (reviews.length === 0) {
     return (
-      <Box className="empty-state">
-        <RateReview sx={{ fontSize: 64 }} className="empty-state-icon" />
-        <Typography className="empty-state-text">
-          No reviews as {type} yet.
-        </Typography>
-      </Box>
+        <Box className="empty-state">
+          <RateReview sx={{ fontSize: 64 }} className="empty-state-icon" />
+          <Typography className="empty-state-text">
+            No reviews as {type} yet.
+          </Typography>
+        </Box>
     );
   }
 
   return (
-    <div className="reviews-container">
-      {reviews.map((review) => {
-        const reviewer = getUserById(review.reviewerId);
-        if (!reviewer) return null;
-
-        return (
-          <div key={review.id} className="review-card" id={`review-${review.id}`}>
-            <div className="review-header">
-              <Avatar
-                src={reviewer.profilePicture}
-                sx={{
-                  width: 44,
-                  height: 44,
-                  cursor: 'pointer',
-                  '&:hover': { transform: 'scale(1.1)', transition: 'transform 0.2s' },
-                }}
-                onClick={() => navigate(`/profile/${reviewer.id}`)}
-              >
-                {reviewer.firstName[0]}
-              </Avatar>
-              <div className="review-author-info">
-                <Typography
-                  className="review-author-name"
-                  sx={{ cursor: 'pointer', '&:hover': { color: 'primary.main' } }}
-                  onClick={() => navigate(`/profile/${reviewer.id}`)}
+      <div className="reviews-container">
+        {reviews.map((review) => (
+            <div
+                key={review._id}
+                className="review-card"
+                id={`review-${review._id}`}
+            >
+              <div className="review-header">
+                <Avatar
+                    sx={{
+                      width: 44,
+                      height: 44,
+                    }}
                 >
-                  {reviewer.firstName} {reviewer.lastName}
-                </Typography>
-                <Typography className="review-date">
-                  {dayjs(review.createdAt).format('MMMM D, YYYY')}
-                </Typography>
+                  U
+                </Avatar>
+
+                <div className="review-author-info">
+                  <Typography className="review-author-name">
+                    CouchMe user
+                  </Typography>
+
+                  <Typography className="review-date">
+                    {dayjs(review.createdAt).format('MMMM D, YYYY')}
+                  </Typography>
+                </div>
+
+                <Rating
+                    value={review.rating}
+                    readOnly
+                    size="small"
+                    sx={{
+                      '& .MuiRating-iconFilled': {
+                        color: type === 'guest' ? '#6B7280' : '#FF5A00',
+                      },
+                    }}
+                />
               </div>
-              <Rating
-                value={review.rating}
-                readOnly
-                size="small"
-                sx={{
-                  '& .MuiRating-iconFilled': {
-                    color: type === 'guest' ? '#6B7280' : '#FF5A00',
-                  },
-                }}
-              />
+
+              <p className="review-text">{review.text}</p>
             </div>
-            <p className="review-text">{review.text}</p>
-          </div>
-        );
-      })}
-    </div>
+        ))}
+      </div>
   );
 }
