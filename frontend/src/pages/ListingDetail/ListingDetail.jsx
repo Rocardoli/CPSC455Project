@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Box,
@@ -64,7 +64,6 @@ import { useAuth } from '../../context/AuthContext';
 import {
   getListingById,
   getUserById,
-  getReviewsForListing,
   getBookingsForHost,
 } from '../../data/mockData';
 import './ListingDetail.css';
@@ -116,6 +115,13 @@ const amenityIconMap = {
   'bookshelf': <DeskIcon />,
 };
 
+import {
+  getListingReviews,
+  getListingRating,
+} from '../../api/ratingApi';
+import { getDatabaseListingId } from '../../api/ratingIdMap';
+
+
 const getAmenityIcon = (amenity) => {
   const key = amenity.toLowerCase();
   return amenityIconMap[key] || <CheckIcon />;
@@ -128,6 +134,40 @@ function RecenterMap({ lat, lng }) {
   return null;
 }
 
+async function loadListingReviews(databaseListingId, setListingReviews, setReviewError) {
+  if (!databaseListingId) {
+    setListingReviews([]);
+    return;
+  }
+
+  try {
+    const reviews = await getListingReviews(databaseListingId);
+
+    setListingReviews(reviews);
+    setReviewError("");
+  } catch (error) {
+    setListingReviews([]);
+    setReviewError(error.message);
+  }
+}
+
+
+async function loadListingRating(databaseListingId, setListingRating) {
+  if (!databaseListingId) {
+    setListingRating(null);
+    return;
+  }
+
+  try {
+    const rating = await getListingRating(databaseListingId);
+
+    setListingRating(rating);
+  } catch (error) {
+    setListingRating(null);
+  }
+}
+
+
 export default function ListingDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -135,7 +175,11 @@ export default function ListingDetail() {
 
   const listing = getListingById(id);
   const host = listing ? getUserById(listing.hostId) : null;
-  const listingReviews = listing ? getReviewsForListing(listing.id) : [];
+  const [listingReviews, setListingReviews] = useState([]);
+  const [reviewError, setReviewError] = useState("");
+  const [listingRating, setListingRating] = useState(null);
+
+  const databaseListingId = listing ? getDatabaseListingId(listing.id) : null;
 
   // State
   const [photoDialogOpen, setPhotoDialogOpen] = useState(false);
@@ -145,15 +189,31 @@ export default function ListingDetail() {
   const [message, setMessage] = useState('');
   const [bookingSnackbar, setBookingSnackbar] = useState(false);
 
+
+  useEffect(function() {
+    loadListingReviews(
+        databaseListingId,
+        setListingReviews,
+        setReviewError
+    );
+
+    loadListingRating(
+        databaseListingId,
+        setListingRating
+    );
+  }, [databaseListingId]);
+
   // Computed values
   const hostBookings = host ? getBookingsForHost(host.id) : [];
   const completedGuests = hostBookings.filter((b) => b.status === 'completed').length;
 
-  const avgRating = useMemo(() => {
-    if (!listingReviews.length) return listing?.rating || 0;
-    const sum = listingReviews.reduce((acc, r) => acc + r.rating, 0);
-    return (sum / listingReviews.length).toFixed(1);
-  }, [listingReviews, listing]);
+  const displayedRating = listingRating
+      ? listingRating.rating
+      : listing.rating;
+
+  const displayedReviewCount = listingRating
+      ? listingRating.numRatings
+      : listing.reviewCount;
 
   // Handlers
   const handlePhotoOpen = (index = 0) => {
@@ -227,15 +287,13 @@ export default function ListingDetail() {
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <StarIcon sx={{ color: '#FF5A00', fontSize: 18 }} />
-                <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                  {listing.rating}
-                </Typography>
+
               </Box>
               <Typography variant="body2" color="text.secondary">
-                · {listing.reviewCount} reviews
+                {displayedRating}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                · {listing.location.city}, {listing.location.province}
+                · {displayedReviewCount} review{displayedReviewCount !== 1 && 's'}
               </Typography>
             </Box>
           </Box>
@@ -401,6 +459,11 @@ export default function ListingDetail() {
             <Divider sx={{ my: 4 }} />
 
             {/* ---- REVIEWS SECTION ---- */}
+            {reviewError && (
+                <Typography variant="body2" color="error" sx={{ mb: 2 }}>
+                  {reviewError}
+                </Typography>
+            )}
             <section aria-label="Reviews" className="animate-fade-in-up stagger-4">
               <Typography variant="h5" className="section-heading" id="listing-reviews-heading">
                 Reviews
@@ -408,10 +471,10 @@ export default function ListingDetail() {
 
               {/* Summary */}
               <div className="reviews-summary">
-                <span className="rating-big">{avgRating}</span>
+                <span className="rating-big">{displayedRating}</span>
                 <Box>
                   <Rating
-                    value={Number(avgRating)}
+                    value={Number(displayedRating)}
                     precision={0.1}
                     readOnly
                     sx={{
@@ -419,18 +482,18 @@ export default function ListingDetail() {
                     }}
                   />
                   <Typography variant="body2" color="text.secondary">
-                    {listingReviews.length} review{listingReviews.length !== 1 && 's'}
+                    {displayedReviewCount} review{displayedReviewCount !== 1 && 's'}
                   </Typography>
                 </Box>
               </div>
 
               {/* Review cards */}
-              {listingReviews.length > 0 ? (
+              {displayedReviewCount > 0 ? (
                 <div className="reviews-grid">
                   {listingReviews.map((review) => {
-                    const reviewer = getUserById(review.reviewerId);
+                    const reviewer = null;
                     return (
-                      <article className="review-card" key={review.id}>
+                      <article className="review-card" key={review._id}>
                         <div className="review-header">
                           <Avatar
                             src={reviewer?.profilePicture}
@@ -441,7 +504,7 @@ export default function ListingDetail() {
                             <div className="reviewer-name">
                               {reviewer
                                 ? `${reviewer.firstName} ${reviewer.lastName}`
-                                : 'Anonymous'}
+                                : 'CouchMe user'}
                             </div>
                             <div className="review-date">
                               {dayjs(review.createdAt).format('MMMM YYYY')}
@@ -624,7 +687,7 @@ export default function ListingDetail() {
               <div className="mobile-free-label">FREE</div>
               <div className="mobile-free-sub">
                 <StarIcon sx={{ fontSize: 13, color: '#FF5A00', verticalAlign: 'middle' }} />{' '}
-                {listing.rating} · {listing.reviewCount} reviews
+                {displayedRating} · {displayedReviewCount} review{displayedReviewCount !== 1 && 's'}
               </div>
             </Box>
             <Button

@@ -14,6 +14,7 @@ import Profile from './pages/Profile/Profile';
 import Bookings from './pages/Bookings/Bookings';
 import PastStays from './pages/PastStays/PastStays';
 import Settings from './pages/Settings/Settings';
+import AdminRatings from './pages/Admin/AdminRatings';
 
 function AppContent() {
   return (
@@ -32,6 +33,9 @@ function AppContent() {
           <Route path="/bookings" element={<Bookings />} />
           <Route path="/stays" element={<PastStays />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/admin/ratings" element={<AdminRatings />} />
+
+
         </Routes>
       </Box>
       <Footer />

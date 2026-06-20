@@ -1,20 +1,24 @@
 const filter = require("./services/filter");
+const {client} = require("./config/db");
+const ratingRoutes = require("./routes/ratingRoutes");
 const users = require("./services/users");
 
-const express = require('express');
+const express = require("express");
 const app = express();
-const cors = require('cors');
+const cors = require("cors");
+
+
 
 app.use(cors());
 app.use(express.json());
 
-app.listen(8080, () => {
-      console.log('server listening on port 8080');
-})
+app.use("/api", ratingRoutes);
 
-app.get('/', (req, res) => {
-      res.send('Test');
-})
+
+app.get("/", function(req, res) {
+      res.send("Test");
+});
+
 
 app.get('/filter/filter-listings', (req, res) => {
       const filters = req.query;
@@ -22,7 +26,8 @@ app.get('/filter/filter-listings', (req, res) => {
       filter.filteredListings(filters).then((result) => {
             res.send({result});
       });
-})
+});
+
 
 app.get('/users/preferences', (req, res) => {
       const userId = req.query.id;
@@ -30,7 +35,8 @@ app.get('/users/preferences', (req, res) => {
       users.getUserPreferences(userId).then((result) => {
             res.send(result);
       });
-})
+});
+
 
 app.put('/users/guest-preferences', (req, res) => {
       const userId = req.body.id;
@@ -39,7 +45,8 @@ app.put('/users/guest-preferences', (req, res) => {
       users.setUserGuestPreferences(userId, guestPreferences).then(() => {
             res.status(200).json({ message: 'Success' });
       });
-})
+});
+
 
 app.put('/users/host-preferences', (req, res) => {
       const userId = req.body.id;
@@ -48,4 +55,20 @@ app.put('/users/host-preferences', (req, res) => {
       users.setUserHostPreferences(userId, hostPreferences).then(() => {
             res.status(200).json({ message: 'Success' });
       });
-})
+});
+
+
+async function startServer() {
+      try {
+            await client.connect();
+
+            app.listen(8080, function() {
+                  console.log("server listening on port 8080");
+            });
+      } catch (error) {
+            console.error("Could not connect to MongoDB", error);
+      }
+}
+
+
+startServer();
