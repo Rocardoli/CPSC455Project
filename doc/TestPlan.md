@@ -85,7 +85,7 @@ Expected result:
 
 ### Manual Test 3: Search Filter 
 
-1. 1. Have user account set to Peter Griffin.
+1. Have user account set to Peter Griffin.
 2. Go to browse page
 3. Click "Show Results" with no filters set
 4. Observe 4 results
