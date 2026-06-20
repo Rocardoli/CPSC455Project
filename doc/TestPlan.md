@@ -83,7 +83,7 @@ Expected result:
 4. Observe Amy's listing is missing from the browse page
 5. Set Peter's Guest Preferences back, change a different field and repeat.
 
-### Manual Test 3: Search Filter 
+### Manual Test 3: Search Filter
 
 1. Have user account set to Peter Griffin.
 2. Go to browse page
@@ -133,4 +133,14 @@ Expected result:
 
 * The request button becomes usable after dates are entered.
 * The frontend sends a booking request to the backend.
-* A success message appears after the request is submitted
+* A success message appears after the request is submitted.
+* The backend stores the request with pending status.
+
+### Manual Test 3: Mock Listing Fallback
+
+1. Open `http://localhost:5173/listing/listing-1`.
+
+Expected result:
+
+* The original mock listing page still loads.
+* The page does not show a 404 only because the listing is not a MongoDB ObjectId.

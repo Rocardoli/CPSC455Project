@@ -75,7 +75,7 @@ import {
   getUserRatings,
 } from '../../api/ratingApi';
 
-import { getDatabaseUserId } from '../../api/ratingIdMap';
+import { getDatabaseUserId, getFrontendUserId } from '../../api/ratingIdMap';
 
 
 async function loadUserReviews(databaseUserId, setReviewsForUser) {
@@ -127,8 +127,9 @@ export default function Profile() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
 
-  const user = useMemo(() => getUserById(id), [id]);
-  const isOwnProfile = currentUser?.id === id;
+  const frontendProfileId = getFrontendUserId(id) || id;
+  const user = useMemo(() => getUserById(frontendProfileId), [frontendProfileId]);
+  const isOwnProfile = currentUser?.id === frontendProfileId;
 
   // State
   const [mainTab, setMainTab] = useState(0);
@@ -158,11 +159,11 @@ export default function Profile() {
   });
 
   // Data
-  const listings = useMemo(() => getListingsByHost(id), [id]);
+  const listings = useMemo(() => getListingsByHost(frontendProfileId), [frontendProfileId]);
   const [reviewsForUser, setReviewsForUser] = useState([]);
   const [userRatings, setUserRatings] = useState(null);
 
-  const databaseUserId = getDatabaseUserId(id);
+  const databaseUserId = getDatabaseUserId(frontendProfileId) || id;
 
   useEffect(function() {
     loadUserReviews(databaseUserId, setReviewsForUser);
@@ -170,8 +171,8 @@ export default function Profile() {
     loadUserRatings(databaseUserId, setUserRatings);
   }, [databaseUserId]);
 
-  const referredUsers = useMemo(() => getReferredUsers(id), [id]);
-  const referrer = useMemo(() => getReferrer(id), [id]);
+  const referredUsers = useMemo(() => getReferredUsers(frontendProfileId), [frontendProfileId]);
+  const referrer = useMemo(() => getReferrer(frontendProfileId), [frontendProfileId]);
 
   const guestReviews = reviewsForUser.filter(isGuestReview);
   const hostReviews = reviewsForUser.filter(isHostReview);

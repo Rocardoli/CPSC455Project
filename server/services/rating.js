@@ -284,7 +284,7 @@ async function getReviewsForUser(userId) {
         .find({revieweeId: userObjectId})
         .toArray();
 
-    return reviews;
+    return enrichReviewsWithUsers(reviews);
 }
 
 async function getReviewsForListing(listingId) {
@@ -298,7 +298,61 @@ async function getReviewsForListing(listingId) {
         .find({listingId: listingObjectId})
         .toArray();
 
-    return reviews;
+    return enrichReviewsWithUsers(reviews);
+}
+
+async function enrichReviewsWithUsers(reviews) {
+    if (!reviews.length) {
+        return [];
+    }
+
+    const userIds = [...new Set(
+        reviews
+            .flatMap((review) => [review.reviewerId, review.revieweeId])
+            .filter(Boolean)
+            .map((id) => id.toString())
+    )].map((id) => new ObjectId(id));
+
+    const users = await db.collection("users")
+        .find({ _id: { $in: userIds } })
+        .project({
+            firstName: 1,
+            lastName: 1,
+            firstname: 1,
+            lastname: 1,
+            profilePicture: 1
+        })
+        .toArray();
+
+    const usersById = new Map(users.map((user) => [user._id.toString(), user]));
+
+    return reviews.map((review) => {
+        const reviewer = usersById.get(review.reviewerId?.toString());
+        const reviewee = usersById.get(review.revieweeId?.toString());
+
+        const reviewerName = reviewer
+            ? `${reviewer.firstName || reviewer.firstname || ""} ${reviewer.lastName || reviewer.lastname || ""}`.trim()
+            : "";
+        const revieweeName = reviewee
+            ? `${reviewee.firstName || reviewee.firstname || ""} ${reviewee.lastName || reviewee.lastname || ""}`.trim()
+            : "";
+
+        return {
+            ...review,
+            reviewerName,
+            revieweeName,
+            reviewer: reviewer ? {
+                _id: reviewer._id,
+                name: reviewerName,
+                profilePicture: reviewer.profilePicture || ""
+            } : null,
+            reviewee: reviewee ? {
+                _id: reviewee._id,
+                name: revieweeName,
+                profilePicture: reviewee.profilePicture || ""
+            } : null,
+        };
+    });
 }
 
 

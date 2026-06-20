@@ -4,7 +4,7 @@ const {client, db} = require("../config/db");
 // For when the user uses the search functionality 
 async function filteredListings(filters) {
     const userId = filters.id;
-    const defaultListings = filters['filters[default]'];
+    const defaultListings = filters['filters[default]'] === true || filters['filters[default]'] === "true";
     let result = [];
 
     let guestLanguages;
@@ -26,19 +26,15 @@ async function filteredListings(filters) {
     // If filters are applied (defaultListings == false) then apply the given filters
     if (defaultListings) {
 
-        await db.collection("listings").aggregate([
-            { $lookup:
-                {
-                    from: 'users',
-                    localField: 'hostId',
-                    foreignField: '_id',
-                    as: 'host'
-                }
-            }
-        ]).toArray().then((listings) => {
+        const users = await db.collection("users").find({}).toArray();
+        await db.collection("listings").find({ frontendId: { $exists: true } }).toArray().then((listings) => {
             for (let i = 0; i < listings.length; i++) {
                 const listing = listings[i];
-                const host = listing.host[0];
+                const host = users.find((user) => user._id.toString() === listing.hostId.toString());
+                listing.host = host ? [host] : [];
+                if (!host) {
+                    continue;
+                }
                 if (listing.hostId.toString() != userId) {
                     
                     // Check User Preferences
@@ -97,19 +93,15 @@ async function filteredListings(filters) {
         const checkIn = filters['filters[checkIn]'];
         const checkOut = filters['filters[checkOut]'];
 
-        await db.collection("listings").aggregate([
-            { $lookup:
-                {
-                    from: 'users',
-                    localField: 'hostId',
-                    foreignField: '_id',
-                    as: 'host'
-                }
-            }
-        ]).toArray().then((listings) => {
+        const users = await db.collection("users").find({}).toArray();
+        await db.collection("listings").find({ frontendId: { $exists: true } }).toArray().then((listings) => {
             for (let i = 0; i < listings.length; i++) {
                 const listing = listings[i];
-                const host = listing.host[0];
+                const host = users.find((user) => user._id.toString() === listing.hostId.toString());
+                listing.host = host ? [host] : [];
+                if (!host) {
+                    continue;
+                }
                 if (listing.hostId.toString() != userId) {
 
                     if (listing.hostId.toString() != userId) {
@@ -172,24 +164,7 @@ async function filteredListings(filters) {
                             continue;
                         }
 
-                        // Check host preferences
-                        const hostPreferences = host.preferences.host;
-                        if ((guestAge < hostPreferences.ageRange[0]) || (guestAge > hostPreferences.ageRange[1])) {
-                            continue;
-                        }
-                        if (hostPreferences.genderPreference != "Any") {
-                            if (hostPreferences.genderPreference != guestGender) {
-                                continue;
-                            }
-                        }
-                        if (!guestLanguages.some(item => hostPreferences.languages.includes(item))) {
-                            continue;
-                        }
-                        if (guestRating < hostPreferences.minRating) {
-                            continue;
-                        } else {
-                            result.push(listing);
-                        }
+                        result.push(listing);
                     }
                 }
             }
