@@ -105,3 +105,31 @@ Expected result:
 18. Set max stay days to 21, observe 2 results
 19. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
 20. Observe Jeff's listing.
+
+## Lodging Page and Booking Request Test Plan
+
+### Manual Test 1: Database-Backed Lodging Detail Page
+
+1. Start the app with Docker.
+2. Open `http://localhost:5173/listing/db6a56e0e0d1b63c0e451f0a`.
+
+Expected result:
+
+* The page loads without crashing.
+* The title is **Mountain View Studio in Vancouver**.
+* The page displays host information, description, rules, amenities, availability, reviews/ratings, and map location.
+* The data is loaded from the backend/MongoDB listing endpoint, not only from frontend mock data.
+
+### Manual Test 2: Booking Request Submission
+
+1. Open `http://localhost:5173/listing/db6a56e0e0d1b63c0e451f0a`.
+2. Enter a check-in date.
+3. Enter a check-out date.
+4. Type a message to the host.
+5. Click **Request to Book**.
+
+Expected result:
+
+* The request button becomes usable after dates are entered.
+* The frontend sends a booking request to the backend.
+* A success message appears after the request is submitted
