@@ -81,7 +81,6 @@ export default function Browse() {
 
     let result = [...listings];
 
-    // TODO: Update to search results returned by API call
     if (searchLocation.trim()) {
       const q = searchLocation.toLowerCase();
       result = result.filter(l =>
@@ -90,31 +89,10 @@ export default function Browse() {
       );
     }
 
-    // TODO: Remove
     if (activeCategory !== 'All') {
       result = result.filter(l => l.tags.some(t => t.toLowerCase() === activeCategory.toLowerCase()));
     }
 
-    // TODO: Remove
-    result = result.filter(l => l.rating >= filters.minRating);
-
-    // TODO: Remove
-    if (filters.universities.length > 0) {
-      result = result.filter(l => {
-        const host = getUserById(l.hostId);
-        return host && filters.universities.includes(host.university);
-      });
-    }
-
-    // TODO: Remove
-    if (filters.languages.length > 0) {
-      result = result.filter(l => {
-        const host = getUserById(l.hostId);
-        return host && host.languages.some(lang => filters.languages.includes(lang));
-      });
-    }
-
-    // TODO: Update to sort results returned by API call
     switch (sortBy) {
       case 'rating': result.sort((a, b) => b.rating - a.rating); break;
       case 'reviews': result.sort((a, b) => b.reviewCount - a.reviewCount); break;
@@ -123,7 +101,7 @@ export default function Browse() {
     }
 
     return result;
-  }, [searchLocation, activeCategory, listings, sortBy]);  // TODO: Change just update on changes to 'listings', 'activeCategory', and 'searchLocation'
+  }, [searchLocation, activeCategory, listings, sortBy]); 
 
   const activeFilterCount = [
     filters.minRating > 1,
@@ -131,6 +109,8 @@ export default function Browse() {
     filters.universities.length > 0,
     filters.languages.length > 0,
     filters.minStay > 1,
+    filters.checkIn != "",
+    filters.checkOut != "",
   ].filter(Boolean).length;
 
   const mapCenter = filteredListings.length > 0
@@ -379,7 +359,6 @@ export default function Browse() {
           >
             Clear All
           </Button>
-          {/* TODO: MAKE FILTER CALL */}
           <Button fullWidth disabled={dateError} variant="contained" onClick={() => {
               setFiltersOpen(false);
               applyFilter(false);

@@ -155,7 +155,7 @@ export default function ListingCard({ listing, index = 0 }) {
         {nextAvail && (
           <div className="listing-card__availability">
             <CalendarToday className="listing-card__availability-icon" />
-            {dayjs(nextAvail.start).format('MMM D')} – {dayjs(nextAvail.end).format('MMM D')}
+            {dayjs(nextAvail.start).add(1, "day").format('MMM D')} – {dayjs(nextAvail.end).add(1, "day").format('MMM D')}
           </div>
         )}
       </div>

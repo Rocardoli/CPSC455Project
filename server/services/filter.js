@@ -88,12 +88,11 @@ async function filteredListings(filters) {
             }
         })
     } else {
-        // TODO: Apply manual filters
         const minRating = filters['filters[minRating]'];
         const genderPreference = filters['filters[gender]'];
         // const ageRange = filters['filters[ageRange]'];
-        const universities = filters['filters[universities]'];
-        const languages = filters['filters[languages]'];
+        const universities = Object.keys(filters).filter((f) => f.includes("filters[universities]")).map((k) => filters[k]);
+        const languages = Object.keys(filters).filter((f) => f.includes("filters[languages]")).map((k) => filters[k]);
         const minStayDays = filters['filters[minStay]'];
         const checkIn = filters['filters[checkIn]'];
         const checkOut = filters['filters[checkOut]'];
@@ -124,12 +123,12 @@ async function filteredListings(filters) {
                                 continue;
                             }
                         }
-                        if (languages !== undefined) {
+                        if (languages.length != 0) {
                             if (!host.languages.some(item => languages.includes(item))) {
                                 continue;
                             }
                         }
-                        if (universities !== undefined) {
+                        if (universities.length != 0) {
                             if (!universities.includes(host.university)) {
                                 continue;
                             }
@@ -142,7 +141,7 @@ async function filteredListings(filters) {
                             let valid = false;
                             for (let i = 0; i < listing.availability.length; i++) {
                                 const range = listing.availability[i];
-                                if (checkInDate >= range.start) {
+                                if ((checkInDate >= range.start) && (checkInDate <= range.end)) {
                                     valid = true;
                                 }
                             }
@@ -155,7 +154,7 @@ async function filteredListings(filters) {
                             let valid = false;
                             for (let i = 0; i < listing.availability.length; i++) {
                                 const range = listing.availability[i];
-                                if (checkOutDate <= range.end) {
+                                if ((checkOutDate <= range.end) && (checkOutDate >= range.start)) {
                                     valid = true;
                                 }
                             }
