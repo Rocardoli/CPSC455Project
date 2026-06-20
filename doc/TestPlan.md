@@ -84,3 +84,62 @@ Expected result:
 5. Set Peter's Guest Preferences back, change a different field and repeat.
 
 ### Manual Test 3: Search Filter
+
+1. Have user account set to Peter Griffin.
+2. Go to browse page
+3. Click "Show Results" with no filters set
+4. Observe 4 results
+5. Click "Show Results" with minumum rating set to 2.5
+6. Observe 2 results (Amy and Jeff)
+7. Click "Show Results" with gender set to male
+8. Observe just Jeffs listing
+9. Clear filters and show result
+10. Observe 4 listings
+11. Set university to University of British Columbia.
+12. Observe Jeff's listing.
+13. Add Simon Fraser University
+14. Observe Jeff and Amy's listing.
+15. Clear filter and set search with language set to Spanish.
+16. Observe no results.
+17. With English and Frech there are 4 results
+18. Set max stay days to 21, observe 2 results
+19. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
+20. Observe Jeff's listing.
+
+## Lodging Page and Booking Request Test Plan
+
+### Manual Test 1: Database-Backed Lodging Detail Page
+
+1. Start the app with Docker.
+2. Open `http://localhost:5173/listing/db6a56e0e0d1b63c0e451f0a`.
+
+Expected result:
+
+* The page loads without crashing.
+* The title is **Mountain View Studio in Vancouver**.
+* The page displays host information, description, rules, amenities, availability, reviews/ratings, and map location.
+* The data is loaded from the backend/MongoDB listing endpoint, not only from frontend mock data.
+
+### Manual Test 2: Booking Request Submission
+
+1. Open `http://localhost:5173/listing/db6a56e0e0d1b63c0e451f0a`.
+2. Enter a check-in date.
+3. Enter a check-out date.
+4. Type a message to the host.
+5. Click **Request to Book**.
+
+Expected result:
+
+* The request button becomes usable after dates are entered.
+* The frontend sends a booking request to the backend.
+* A success message appears after the request is submitted.
+* The backend stores the request with pending status.
+
+### Manual Test 3: Mock Listing Fallback
+
+1. Open `http://localhost:5173/listing/listing-1`.
+
+Expected result:
+
+* The original mock listing page still loads.
+* The page does not show a 404 only because the listing is not a MongoDB ObjectId.

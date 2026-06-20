@@ -16,7 +16,7 @@ async function filteredListings(filters) {
         _id: new ObjectId(userId)
     }).then((user) => {
         guestLanguages = user.languages;
-        guestRating = user.userGuestRating;
+        guestRating = user.guestRating;
         guestGender = user.gender;
         guestAge = user.age;
         userGuestPreferences = user.preferences.guest;
