@@ -8,6 +8,7 @@ import {
   CalendarToday,
 } from '@mui/icons-material';
 import { getUserById } from '../../data/mockData';
+import { getListingImages } from '../../data/listingImages';
 import dayjs from 'dayjs';
 import './ListingCard.css';
 
@@ -18,7 +19,7 @@ export default function ListingCard({ listing, index = 0 }) {
   const listingId = listing._id || listing.id;
   const host = listing.host?.[0] || listing.host || getUserById(listing.hostId);
   const hostFirstName = host?.firstName || host?.firstname;
-  const images = listing.images || [];
+  const images = getListingImages(listing);
 
   const handlePrev = useCallback(
     (e) => {

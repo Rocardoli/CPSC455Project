@@ -63,6 +63,7 @@ import {
   getUserById,
   getBookingsForHost,
 } from '../../data/mockData';
+import { getListingImages } from '../../data/listingImages';
 import './ListingDetail.css';
 
 // ---- Amenity icon mapper ----
@@ -155,7 +156,7 @@ const normalizeListing = (listing) => {
     ...listing,
     id: listingId?.toString?.() || listingId,
     hostId: hostId?.toString?.() || hostId,
-    images: listing.images?.length ? listing.images : [''],
+    images: getListingImages(listing),
     rules: listing.rules || [],
     amenities: listing.amenities || [],
     tags: listing.tags || [],
