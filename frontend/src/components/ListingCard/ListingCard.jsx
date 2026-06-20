@@ -15,7 +15,8 @@ export default function ListingCard({ listing, index = 0 }) {
   const navigate = useNavigate();
   const [currentImage, setCurrentImage] = useState(0);
 
-  const host = getUserById(listing.hostId);
+  const listingId = listing._id || listing.id;
+  const host = listing.host?.[0] || listing.host || getUserById(listing.hostId);
   const images = listing.images || [];
 
   const handlePrev = useCallback(
@@ -35,8 +36,8 @@ export default function ListingCard({ listing, index = 0 }) {
   );
 
   const handleCardClick = useCallback(() => {
-    navigate(`/listing/${listing.id}`);
-  }, [navigate, listing.id]);
+    navigate(`/listing/${listingId}`);
+  }, [navigate, listingId]);
 
   const nextAvail = listing.availability?.[0];
 

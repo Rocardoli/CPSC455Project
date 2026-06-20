@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import axios from 'axios';
 import {
   Box,
   Typography,
@@ -18,7 +19,6 @@ import {
 } from '@mui/material';
 import {
   Star as StarIcon,
-  LocationOn as LocationIcon,
   Share as ShareIcon,
 
   School as SchoolIcon,
@@ -52,9 +52,6 @@ import {
   CheckCircle as CheckIcon,
   EventAvailable as CalendarIcon,
   InfoOutlined as InfoIcon,
-  NavigateBefore as NavBeforeIcon,
-  NavigateNext as NavNextIcon,
-  PhotoLibrary as PhotoIcon,
   Person as PersonIcon,
   GppGood as ShieldIcon,
 } from '@mui/icons-material';
@@ -128,32 +125,99 @@ function RecenterMap({ lat, lng }) {
   return null;
 }
 
+const normalizeHost = (host) => {
+  if (!host) return null;
+  const hostId = host._id || host.id || host.frontendId;
+  return {
+    ...host,
+    id: hostId?.toString?.() || hostId,
+    firstName: host.firstName || host.firstname || 'Host',
+    lastName: host.lastName || host.lastname || '',
+    languages: host.languages || [],
+    hostRating: host.hostRating || 0,
+    hostReviewCount: host.hostReviewCount || host.hostRatingCount || 0,
+    verified: host.verified || { university: Boolean(host.university) },
+  };
+};
+
+const normalizeListing = (listing) => {
+  if (!listing) return null;
+  const listingId = listing._id || listing.id || listing.frontendId;
+  const hostId = listing.hostId?._id || listing.hostId || listing.host?.[0]?._id || listing.host?.[0]?.id;
+  return {
+    ...listing,
+    id: listingId?.toString?.() || listingId,
+    hostId: hostId?.toString?.() || hostId,
+    images: listing.images?.length ? listing.images : [''],
+    rules: listing.rules || [],
+    amenities: listing.amenities || [],
+    tags: listing.tags || [],
+    availability: listing.availability || [],
+    location: {
+      city: listing.location?.city || '',
+      province: listing.location?.province || '',
+      country: listing.location?.country || '',
+      lat: listing.location?.lat ?? 45.5,
+      lng: listing.location?.lng ?? -75.0,
+      privacyRadius: listing.location?.privacyRadius || 500,
+    },
+    maxGuests: listing.maxGuests || 1,
+    rating: listing.rating || 0,
+    reviewCount: listing.reviewCount || listing.numRatings || 0,
+  };
+};
+
 export default function ListingDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { currentUser, isAuthenticated } = useAuth();
-
-  const listing = getListingById(id);
-  const host = listing ? getUserById(listing.hostId) : null;
-  const listingReviews = listing ? getReviewsForListing(listing.id) : [];
+  const { currentUser } = useAuth();
 
   // State
+  const [apiListingData, setApiListingData] = useState(null);
   const [photoDialogOpen, setPhotoDialogOpen] = useState(false);
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
   const [checkIn, setCheckIn] = useState('');
   const [checkOut, setCheckOut] = useState('');
   const [message, setMessage] = useState('');
   const [bookingSnackbar, setBookingSnackbar] = useState(false);
+  const [bookingError, setBookingError] = useState(false);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    axios.get(`http://localhost:8080/listings/${id}`)
+      .then((response) => {
+        if (isMounted) {
+          setApiListingData({ requestId: id, data: response.data, complete: true });
+        }
+      })
+      .catch(() => {
+        if (isMounted) {
+          setApiListingData({ requestId: id, data: null, complete: true });
+        }
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [id]);
+
+  const apiResult = apiListingData?.requestId === id ? apiListingData : null;
+  const apiData = apiResult?.data;
+  const mockListing = getListingById(id);
+  const listing = normalizeListing(apiData?.listing || mockListing);
+  const host = normalizeHost(apiData?.host || (listing ? getUserById(listing.hostId) : null));
+  const listingReviews = apiData?.reviews?.length
+    ? apiData.reviews
+    : (mockListing ? getReviewsForListing(mockListing.id) : []);
 
   // Computed values
   const hostBookings = host ? getBookingsForHost(host.id) : [];
   const completedGuests = hostBookings.filter((b) => b.status === 'completed').length;
 
-  const avgRating = useMemo(() => {
-    if (!listingReviews.length) return listing?.rating || 0;
-    const sum = listingReviews.reduce((acc, r) => acc + r.rating, 0);
-    return (sum / listingReviews.length).toFixed(1);
-  }, [listingReviews, listing]);
+  const avgRating = listingReviews.length
+    ? (listingReviews.reduce((acc, r) => acc + r.rating, 0) / listingReviews.length).toFixed(1)
+    : listing?.rating || 0;
 
   // Handlers
   const handlePhotoOpen = (index = 0) => {
@@ -173,17 +237,40 @@ export default function ListingDetail() {
     );
   };
 
-  const handleBookingRequest = () => {
-    setBookingSnackbar(true);
-    // Reset form after simulated booking
-    setTimeout(() => {
+  const handleBookingRequest = async () => {
+    setBookingError(false);
+
+    try {
+      await axios.post('http://localhost:8080/bookings', {
+        listingId: listing.id,
+        guestId: currentUser?.id || 'guest-demo-user',
+        hostId: host.id,
+        checkIn,
+        checkOut,
+        message,
+      });
+
+      setBookingSnackbar(true);
       setCheckIn('');
       setCheckOut('');
       setMessage('');
-    }, 500);
+    } catch (error) {
+      console.error('Unable to send booking request', error);
+      setBookingError(true);
+    }
   };
 
   // 404
+  if (!apiResult?.complete && !mockListing) {
+    return (
+      <Box className="container page-content" sx={{ textAlign: 'center', py: 10 }}>
+        <Typography variant="h4" sx={{ fontWeight: 700 }}>
+          Loading listing...
+        </Typography>
+      </Box>
+    );
+  }
+
   if (!listing || !host) {
     return (
       <Box className="container page-content" sx={{ textAlign: 'center', py: 10 }}>
@@ -710,6 +797,22 @@ export default function ListingDetail() {
             sx={{ width: '100%', borderRadius: 'var(--radius-sm)' }}
           >
             Booking request sent to {host.firstName}! They'll get back to you soon.
+          </Alert>
+        </Snackbar>
+
+        <Snackbar
+          open={bookingError}
+          autoHideDuration={4000}
+          onClose={() => setBookingError(false)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        >
+          <Alert
+            onClose={() => setBookingError(false)}
+            severity="error"
+            variant="filled"
+            sx={{ width: '100%', borderRadius: 'var(--radius-sm)' }}
+          >
+            Booking request could not be sent. Please try again.
           </Alert>
         </Snackbar>
       </Box>
