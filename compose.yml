@@ -2,20 +2,19 @@ services:
   frontend:
     build:
       context: .
-      dockerfile: frontend\Dockerfile
+      dockerfile: frontend/Dockerfile
     depends_on:
       api:
         condition: service_started
         restart: true
     ports:
       - "5173:5173"
+
   api:
     build:
       context: .
-      dockerfile: server\Dockerfile
-    env_file:
-      - .env
+      dockerfile: server/Dockerfile
     ports:
       - "8080:8080"
-
-      
+    env_file:
+      - ./.env
