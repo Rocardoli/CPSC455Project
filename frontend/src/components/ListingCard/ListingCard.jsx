@@ -8,6 +8,7 @@ import {
   CalendarToday,
 } from '@mui/icons-material';
 import { getUserById } from '../../data/mockData';
+import { getListingImages } from '../../data/listingImages';
 import dayjs from 'dayjs';
 import './ListingCard.css';
 
@@ -15,8 +16,10 @@ export default function ListingCard({ listing, index = 0 }) {
   const navigate = useNavigate();
   const [currentImage, setCurrentImage] = useState(0);
 
-  const host = getUserById(listing.hostId);
-  const images = listing.images || [];
+  const listingId = listing._id || listing.id;
+  const host = listing.host?.[0] || listing.host || getUserById(listing.hostId);
+  const hostFirstName = host?.firstName || host?.firstname;
+  const images = getListingImages(listing);
 
   const handlePrev = useCallback(
     (e) => {
@@ -35,8 +38,8 @@ export default function ListingCard({ listing, index = 0 }) {
   );
 
   const handleCardClick = useCallback(() => {
-    navigate(`/listing/${listing.id}`);
-  }, [navigate, listing.id]);
+    navigate(`/listing/${listingId}`);
+  }, [navigate, listingId]);
 
   const nextAvail = listing.availability?.[0];
 
@@ -129,7 +132,7 @@ export default function ListingCard({ listing, index = 0 }) {
               alt={host.firstName}
               sx={{ width: 22, height: 22, border: '1.5px solid #fff' }}
             />
-            <span className="listing-card__host-name">Hosted by {host.firstName}</span>
+            <span className="listing-card__host-name">Hosted by {hostFirstName}</span>
           </div>
         )}
 

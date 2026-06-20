@@ -35,8 +35,18 @@ function getDatabaseListingId(frontendListingId) {
   return listingIdMap[frontendListingId] || null;
 }
 
+function getFrontendUserId(databaseUserId) {
+  return Object.keys(userIdMap).find((frontendId) => userIdMap[frontendId] === databaseUserId) || null;
+}
+
+function getFrontendListingId(databaseListingId) {
+  return Object.keys(listingIdMap).find((frontendId) => listingIdMap[frontendId] === databaseListingId) || null;
+}
+
 
 export {
   getDatabaseUserId,
-  getDatabaseListingId
+  getDatabaseListingId,
+  getFrontendUserId,
+  getFrontendListingId
 };

@@ -60,20 +60,24 @@ export default function Browse() {
     checkOut: "",
   });
 
-  function applyFilter({d}) {
-    setFilters({ ...filters, default:d})
+  function applyFilter(defaultListings) {
+    const nextFilters = { ...filters, default: defaultListings };
+    setFilters(nextFilters);
     axios.get("http://localhost:8080/filter/filter-listings", {
         params: {
           id: currentUser.id,
-          filters
+          filters: nextFilters
         }
     }).then((result) => {
       setListings(result.data.result);
+    }).catch((error) => {
+      console.error("Unable to load listings", error);
+      setListings([]);
     });
   }
 
   useEffect(() => {
-    applyFilter(true);
+    applyFilter(false);
   }, [])
 
   // Edit this function
