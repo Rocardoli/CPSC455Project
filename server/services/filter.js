@@ -7,23 +7,24 @@ async function filteredListings(filters) {
     const defaultListings = filters['filters[default]'];
     let result = [];
 
+    let guestLanguages;
+    let guestRating;
+    let guestGender;
+    let guestAge;
+    let userGuestPreferences;
+    await db.collection("users").findOne({
+        _id: new ObjectId(userId)
+    }).then((user) => {
+        guestLanguages = user.languages;
+        guestRating = user.userGuestRating;
+        guestGender = user.gender;
+        guestAge = user.age;
+        userGuestPreferences = user.preferences.guest;
+    });
+
     // If no filters are applied (defaultListings == true) then apply the user's guest preferences
     // If filters are applied (defaultListings == false) then apply the given filters
     if (defaultListings) {
-        let userLanguages;
-        let userGuestRating;
-        let userGender;
-        let userAge;
-        let userGuestPreferences;
-        await db.collection("users").findOne({
-            _id: new ObjectId(userId)
-        }).then((user) => {
-            guestLanguages = user.languages;
-            guestRating = user.userGuestRating;
-            guestGender = user.gender;
-            guestAge = user.age;
-            userGuestPreferences = user.preferences.guest;
-        });
 
         await db.collection("listings").aggregate([
             { $lookup:
@@ -65,13 +66,13 @@ async function filteredListings(filters) {
                         continue;
                     }
 
-                    console.log(host.preferences.host)
+                    // Check host preferences
                     const hostPreferences = host.preferences.host;
-                    if ((guestAge.age < hostPreferences.ageRange[0]) || (guestAge.age > hostPreferences.ageRange[1])) {
+                    if ((guestAge < hostPreferences.ageRange[0]) || (guestAge > hostPreferences.ageRange[1])) {
                         continue;
                     }
                     if (hostPreferences.genderPreference != "Any") {
-                        if (hostPreferences.genderPreference != host.gender) {
+                        if (hostPreferences.genderPreference != guestGender) {
                             continue;
                         }
                     }
@@ -89,14 +90,111 @@ async function filteredListings(filters) {
     } else {
         // TODO: Apply manual filters
         const minRating = filters['filters[minRating]'];
-        const gender = filters['filters[gender]'];
-        const ageRange = filters['filters[ageRange]'];
+        const genderPreference = filters['filters[gender]'];
+        // const ageRange = filters['filters[ageRange]'];
         const universities = filters['filters[universities]'];
         const languages = filters['filters[languages]'];
-        const minStay = filters['filters[minStay]'];
+        const minStayDays = filters['filters[minStay]'];
         const checkIn = filters['filters[checkIn]'];
         const checkOut = filters['filters[checkOut]'];
 
+        await db.collection("listings").aggregate([
+            { $lookup:
+                {
+                    from: 'users',
+                    localField: 'hostId',
+                    foreignField: '_id',
+                    as: 'host'
+                }
+            }
+        ]).toArray().then((listings) => {
+            for (let i = 0; i < listings.length; i++) {
+                const listing = listings[i];
+                const host = listing.host[0];
+                if (listing.hostId.toString() != userId) {
+
+                    if (listing.hostId.toString() != userId) {
+
+                        //Check filter values
+                        // if ((host.age < ageRange[0]) || (host.age > ageRange[1])) {
+                        //     continue;
+                        // }
+                        if (genderPreference != "Any") {
+                            if (genderPreference != host.gender) {
+                                continue;
+                            }
+                        }
+                        if (languages !== undefined) {
+                            if (!host.languages.some(item => languages.includes(item))) {
+                                continue;
+                            }
+                        }
+                        if (universities !== undefined) {
+                            if (!universities.includes(host.university)) {
+                                continue;
+                            }
+                        }
+                        if (host.hostRating < minRating) {
+                            continue;
+                        }
+                        if (checkIn != "") {
+                            const checkInDate = new Date(checkIn);
+                            let valid = false;
+                            for (let i = 0; i < listing.availability.length; i++) {
+                                const range = listing.availability[i];
+                                if (checkInDate >= range.start) {
+                                    valid = true;
+                                }
+                            }
+                            if (!valid) {
+                                continue;
+                            }
+                        }
+                        if (checkOut != "") {
+                            const checkOutDate = new Date(checkOut);
+                            let valid = false;
+                            for (let i = 0; i < listing.availability.length; i++) {
+                                const range = listing.availability[i];
+                                if (checkOutDate <= range.end) {
+                                    valid = true;
+                                }
+                            }
+                            if (!valid) {
+                                continue;
+                            }
+                        }
+
+                        let mostDaysAval = 0;
+                        for (let i = 0; i < listing.availability.length; i++) {
+                            const range = listing.availability[i];
+                            mostDaysAval = Math.max(mostDaysAval, Math.round((range.end - range.start) / (1000 * 60 * 60 * 24)));
+                        }
+                        if (mostDaysAval < minStayDays) {
+                            continue;
+                        }
+
+                        // Check host preferences
+                        const hostPreferences = host.preferences.host;
+                        if ((guestAge < hostPreferences.ageRange[0]) || (guestAge > hostPreferences.ageRange[1])) {
+                            continue;
+                        }
+                        if (hostPreferences.genderPreference != "Any") {
+                            if (hostPreferences.genderPreference != guestGender) {
+                                continue;
+                            }
+                        }
+                        if (!guestLanguages.some(item => hostPreferences.languages.includes(item))) {
+                            continue;
+                        }
+                        if (guestRating < hostPreferences.minRating) {
+                            continue;
+                        } else {
+                            result.push(listing);
+                        }
+                    }
+                }
+            }
+        })
     }
     return result;
 }

@@ -56,12 +56,12 @@ export default function Browse() {
     universities: [],
     languages: [],
     minStay: 1,
-    checkIn: (new Date()).toISOString().split('T')[0],
-    checkOut: (new Date()).toISOString().split('T')[0],
+    checkIn: "",
+    checkOut: "",
   });
 
-  function applyFilter() {
-    setFilters({ ...filters, default: false })
+  function applyFilter({d}) {
+    setFilters({ ...filters, default:d})
     axios.get("http://localhost:8080/filter/filter-listings", {
         params: {
           id: currentUser.id,
@@ -73,7 +73,7 @@ export default function Browse() {
   }
 
   useEffect(() => {
-    applyFilter();
+    applyFilter(true);
   }, [])
 
   // Edit this function
@@ -237,7 +237,7 @@ export default function Browse() {
             ) : (
               <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: showMap ? '1fr' : 'repeat(2, 1fr)', lg: showMap ? 'repeat(2, 1fr)' : 'repeat(3, 1fr)' }, gap: 3 }}>
                 {filteredListings.map((listing, i) => (
-                  <Box key={listing.id} className="animate-fade-in-up" sx={{ animationDelay: `${i * 60}ms`, animationFillMode: 'both' }}>
+                  <Box key={listing._id} className="animate-fade-in-up" sx={{ animationDelay: `${i * 60}ms`, animationFillMode: 'both' }}>
                     <ListingCard listing={listing} />
                   </Box>
                 ))}
@@ -255,7 +255,7 @@ export default function Browse() {
                 url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
               />
               {filteredListings.map((listing) => (
-                <Marker key={listing.id} position={[listing.location.lat, listing.location.lng]}>
+                <Marker key={listing._id} position={[listing.location.lat, listing.location.lng]}>
                   <Popup>
                     <Box sx={{ minWidth: 180 }}>
                       <Typography variant="subtitle2" fontWeight={600}>{listing.title}</Typography>
@@ -263,7 +263,7 @@ export default function Browse() {
                       <br />
                       <Typography variant="caption">★ {listing.rating} ({listing.reviewCount} reviews)</Typography>
                       <br />
-                      <Button size="small" variant="text" onClick={() => navigate(`/listing/${listing.id}`)} sx={{ mt: 0.5, p: 0, textTransform: 'none' }}>
+                      <Button size="small" variant="text" onClick={() => navigate(`/listing/${listing._id}`)} sx={{ mt: 0.5, p: 0, textTransform: 'none' }}>
                         View Listing →
                       </Button>
                     </Box>
@@ -302,7 +302,7 @@ export default function Browse() {
         <Box sx={{ flex: 1, overflowY: 'auto', p: 3, display: 'flex', flexDirection: 'column', gap: 3 }}>
           {/* Rating */}
           <Box>
-            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Minimum Rating</Typography>
+            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Minimum Host Rating</Typography>
             <Slider
               id="filter-rating"
               value={filters.minRating} onChange={(e, v) => setFilters({ ...filters, minRating: v })}
@@ -375,14 +375,14 @@ export default function Browse() {
         <Box sx={{ display: 'flex', gap: 2, p: 3, borderTop: '1px solid', borderColor: 'divider', backgroundColor: 'background.paper' }}>
           <Button
             fullWidth variant="outlined"
-            onClick={() => setFilters({ default:true, minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], minStay: 1 })}
+            onClick={() => setFilters({ minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], minStay: 1, checkIn: "", checkOut: "", })}
           >
             Clear All
           </Button>
           {/* TODO: MAKE FILTER CALL */}
           <Button fullWidth disabled={dateError} variant="contained" onClick={() => {
               setFiltersOpen(false);
-              applyFilter();
+              applyFilter(false);
             }}>
             Show results
           </Button>
