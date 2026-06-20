@@ -77,7 +77,7 @@ export default function Browse() {
   }
 
   useEffect(() => {
-    applyFilter(false);
+    applyFilter(true);
   }, [])
 
   // Edit this function
