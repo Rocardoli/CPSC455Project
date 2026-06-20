@@ -27,7 +27,7 @@ async function filteredListings(filters) {
     if (defaultListings) {
 
         const users = await db.collection("users").find({}).toArray();
-        await db.collection("listings").find({}).toArray().then((listings) => {
+        await db.collection("listings").find({ frontendId: { $exists: true } }).toArray().then((listings) => {
             for (let i = 0; i < listings.length; i++) {
                 const listing = listings[i];
                 const host = users.find((user) => user._id.toString() === listing.hostId.toString());
@@ -94,7 +94,7 @@ async function filteredListings(filters) {
         const checkOut = filters['filters[checkOut]'];
 
         const users = await db.collection("users").find({}).toArray();
-        await db.collection("listings").find({}).toArray().then((listings) => {
+        await db.collection("listings").find({ frontendId: { $exists: true } }).toArray().then((listings) => {
             for (let i = 0; i < listings.length; i++) {
                 const listing = listings[i];
                 const host = users.find((user) => user._id.toString() === listing.hostId.toString());

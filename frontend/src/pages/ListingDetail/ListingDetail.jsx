@@ -116,7 +116,7 @@ import {
   getListingReviews,
   getListingRating,
 } from '../../api/ratingApi';
-import { getDatabaseListingId } from '../../api/ratingIdMap';
+import { getDatabaseListingId, getFrontendUserId } from '../../api/ratingIdMap';
 
 
 const getAmenityIcon = (amenity) => {
@@ -137,6 +137,7 @@ const normalizeHost = (host) => {
   return {
     ...host,
     id: hostId?.toString?.() || hostId,
+    profileId: host.frontendId || getFrontendUserId(hostId?.toString?.() || hostId) || hostId?.toString?.() || hostId,
     firstName: host.firstName || host.firstname || 'Host',
     lastName: host.lastName || host.lastname || '',
     languages: host.languages || [],
@@ -201,7 +202,7 @@ async function loadListingRating(databaseListingId, setListingRating) {
     const rating = await getListingRating(databaseListingId);
 
     setListingRating(rating);
-  } catch (error) {
+  } catch {
     setListingRating(null);
   }
 }
@@ -456,7 +457,7 @@ export default function ListingDetail() {
 
             {/* ---- HOST INFO CARD ---- */}
             <section className="host-info-card" aria-label="Host information">
-              <Link to={`/profile/${host.id}`} id="listing-host-avatar-link">
+              <Link to={`/profile/${host.profileId}`} id="listing-host-avatar-link">
                 <Avatar
                   src={host.profilePicture}
                   alt={`${host.firstName} ${host.lastName}`}
@@ -465,7 +466,7 @@ export default function ListingDetail() {
               </Link>
               <div className="host-details">
                 <Link
-                  to={`/profile/${host.id}`}
+                  to={`/profile/${host.profileId}`}
                   className="host-name-link"
                   id="listing-host-name-link"
                 >
@@ -578,20 +579,18 @@ export default function ListingDetail() {
               {displayedReviewCount > 0 ? (
                 <div className="reviews-grid">
                   {listingReviews.map((review) => {
-                    const reviewer = null;
+                    const reviewerName = review.reviewerName || review.reviewer?.name || 'CouchMe user';
                     return (
                       <article className="review-card" key={review._id}>
                         <div className="review-header">
                           <Avatar
-                            src={reviewer?.profilePicture}
-                            alt={reviewer ? `${reviewer.firstName} ${reviewer.lastName}` : 'User'}
+                            src={review.reviewer?.profilePicture}
+                            alt={reviewerName}
                             sx={{ width: 44, height: 44 }}
                           />
                           <div className="reviewer-info">
                             <div className="reviewer-name">
-                              {reviewer
-                                ? `${reviewer.firstName} ${reviewer.lastName}`
-                                : 'CouchMe user'}
+                              {reviewerName}
                             </div>
                             <div className="review-date">
                               {dayjs(review.createdAt).format('MMMM YYYY')}

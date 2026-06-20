@@ -17,6 +17,7 @@ export default function ListingCard({ listing, index = 0 }) {
 
   const listingId = listing._id || listing.id;
   const host = listing.host?.[0] || listing.host || getUserById(listing.hostId);
+  const hostFirstName = host?.firstName || host?.firstname;
   const images = listing.images || [];
 
   const handlePrev = useCallback(
@@ -130,7 +131,7 @@ export default function ListingCard({ listing, index = 0 }) {
               alt={host.firstName}
               sx={{ width: 22, height: 22, border: '1.5px solid #fff' }}
             />
-            <span className="listing-card__host-name">Hosted by {host.firstName}</span>
+            <span className="listing-card__host-name">Hosted by {hostFirstName}</span>
           </div>
         )}
 
