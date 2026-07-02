@@ -46,27 +46,5 @@ async function getListingById(listingId) {
     };
 }
 
-async function createBookingRequest(bookingRequest) {
-    const listingObjectId = toObjectId(bookingRequest.listingId);
-    const guestObjectId = toObjectId(bookingRequest.guestId);
-    const hostObjectId = toObjectId(bookingRequest.hostId);
 
-    const booking = {
-        listingId: listingObjectId || bookingRequest.listingId,
-        guestId: guestObjectId || bookingRequest.guestId,
-        hostId: hostObjectId || bookingRequest.hostId,
-        checkIn: bookingRequest.checkIn,
-        checkOut: bookingRequest.checkOut,
-        message: bookingRequest.message || "",
-        status: "pending",
-        createdAt: new Date(),
-    };
-
-    const result = await db.collection("bookings").insertOne(booking);
-    return {
-        ...booking,
-        _id: result.insertedId,
-    };
-}
-
-module.exports = { getListingById, createBookingRequest };
+module.exports = { getListingById };
