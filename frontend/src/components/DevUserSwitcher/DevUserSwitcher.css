@@ -1,0 +1,18 @@
+.dev-user-switcher {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: 12px;
+}
+
+.dev-user-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #ff5a00;
+    white-space: nowrap;
+}
+
+.dev-user-select {
+    min-width: 150px;
+    background: white;
+}

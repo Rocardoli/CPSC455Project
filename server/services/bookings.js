@@ -513,7 +513,14 @@ async function enrichBookings(bookings) {
             profilePicture: 1,
             guestRating: 1,
             hostRating: 1,
-            university: 1
+            university: 1,
+
+            instagram: 1,
+            facebook: 1,
+            linkedin: 1,
+            whatsapp: 1,
+            phoneNumber: 1,
+            email: 1
         })
         .toArray();
 
@@ -559,7 +566,14 @@ function formatBookingUser(user, role) {
         name: `${firstName} ${lastName}`.trim(),
         profilePicture: user.profilePicture || "",
         university: user.university || "",
-        rating: role === "guest" ? user.guestRating : user.hostRating
+        rating: role === "guest" ? user.guestRating : user.hostRating,
+
+        instagram: user.instagram || "",
+        facebook: user.facebook || "",
+        linkedin: user.linkedin || "",
+        whatsapp: user.whatsapp || "",
+        phoneNumber: user.phoneNumber || "",
+        email: user.email || ""
     };
 }
 
