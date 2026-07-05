@@ -3,6 +3,8 @@ const listings = require("./services/listings");
 const {client} = require("./config/db");
 const ratingRoutes = require("./routes/ratingRoutes");
 const users = require("./services/users");
+const bookingRoutes = require("./routes/bookingRoutes");
+const reviewRoutes = require("./routes/reviewRoutes");
 
 const express = require("express");
 const app = express();
@@ -14,6 +16,8 @@ app.use(cors());
 app.use(express.json());
 
 app.use("/api", ratingRoutes);
+app.use("/api", bookingRoutes);
+app.use("/api", reviewRoutes);
 
 
 app.get("/", function(req, res) {
@@ -43,21 +47,7 @@ app.get('/listings/:id', (req, res) => {
       });
 })
 
-app.post('/bookings', (req, res) => {
-      const { listingId, guestId, hostId, checkIn, checkOut } = req.body;
 
-      if (!listingId || !guestId || !hostId || !checkIn || !checkOut) {
-            res.status(400).json({ message: 'Missing booking request fields' });
-            return;
-      }
-
-      listings.createBookingRequest(req.body).then((result) => {
-            res.status(201).json(result);
-      }).catch((error) => {
-            console.error(error);
-            res.status(500).json({ message: 'Unable to create booking request' });
-      });
-})
 
 app.get('/users/preferences', (req, res) => {
       const userId = req.query.id;

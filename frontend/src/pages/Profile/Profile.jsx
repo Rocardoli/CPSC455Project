@@ -70,10 +70,8 @@ import {
 } from '../../data/mockData';
 import './Profile.css';
 
-import {
-  getUserReviews,
-  getUserRatings,
-} from '../../api/ratingApi';
+import { getListingRating } from '../../api/ratingApi';
+import { getListingReviews } from '../../api/reviewApi';
 
 import { getDatabaseUserId, getFrontendUserId } from '../../api/ratingIdMap';
 

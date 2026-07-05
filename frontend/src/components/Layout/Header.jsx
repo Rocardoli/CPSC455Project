@@ -39,6 +39,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
 import './Header.css';
+import DevUserSwitcher from '../DevUserSwitcher/DevUserSwitcher';
 
 export default function Header() {
   const { currentUser, isAuthenticated, logout } = useAuth();
@@ -199,6 +200,8 @@ export default function Header() {
             <IconButton onClick={toggleTheme} size="small" sx={{ color: 'text.secondary' }}>
               {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
             </IconButton>
+
+            {!isMobile && <DevUserSwitcher />}
 
             {isAuthenticated && currentUser ? (
               <>
