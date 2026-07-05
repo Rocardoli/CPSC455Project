@@ -114,10 +114,8 @@ const amenityIconMap = {
   'bookshelf': <DeskIcon />,
 };
 
-import {
-  getListingReviews,
-  getListingRating,
-} from '../../api/ratingApi';
+import { getListingRating } from '../../api/ratingApi';
+import { getListingReviews } from '../../api/reviewApi';
 import {
   getDatabaseListingId,
   getDatabaseUserId,
