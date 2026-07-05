@@ -1,26 +1,6 @@
 const API_URL = "http://localhost:8080/api";
 
 
-async function getListingReviews(listingId) {
-    const response = await fetch(`${API_URL}/listings/${listingId}/reviews`);
-
-    if (!response.ok) {
-        throw new Error("Could not load listing reviews");
-    }
-
-    return response.json();
-}
-
-
-async function getUserReviews(userId) {
-    const response = await fetch(`${API_URL}/users/${userId}/reviews`);
-
-    if (!response.ok) {
-        throw new Error("Could not load user reviews");
-    }
-
-    return response.json();
-}
 
 
 async function getUserRatings(userId) {
@@ -84,8 +64,7 @@ async function getAdminUsers() {
 
 
 export {
-    getListingReviews,
-    getUserReviews,
+
     getUserRatings,
     getListingRating,
     getAdminUsers,

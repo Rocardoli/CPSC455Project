@@ -4,7 +4,7 @@ const {client} = require("./config/db");
 const ratingRoutes = require("./routes/ratingRoutes");
 const users = require("./services/users");
 const bookingRoutes = require("./routes/bookingRoutes");
-
+const reviewRoutes = require("./routes/reviewRoutes");
 
 const express = require("express");
 const app = express();
@@ -17,6 +17,7 @@ app.use(express.json());
 
 app.use("/api", ratingRoutes);
 app.use("/api", bookingRoutes);
+app.use("/api", reviewRoutes);
 
 
 app.get("/", function(req, res) {
