@@ -198,6 +198,102 @@ class ReviewService {
     }
 
 
+    async updateReview(reviewId, reviewData) {
+        const reviewObjectId = this.toObjectId(reviewId);
+        const reviewerObjectId = this.toObjectId(reviewData.reviewerId);
+
+        if (reviewObjectId === null || reviewerObjectId === null) {
+            return {
+                success: false,
+                status: 400,
+                message: "Invalid id format"
+            };
+        }
+
+        const existingReview = await db.collection("reviews").findOne({
+            _id: reviewObjectId
+        });
+
+        if (!existingReview) {
+            return {
+                success: false,
+                status: 404,
+                message: "Review not found"
+            };
+        }
+
+        if (!this.idsMatch(existingReview.reviewerId, reviewerObjectId)) {
+            return {
+                success: false,
+                status: 403,
+                message: "You can only edit your own review"
+            };
+        }
+
+        const updatedRating = Number(reviewData.rating);
+
+        if (!this.isValidRating(updatedRating)) {
+            return {
+                success: false,
+                status: 400,
+                message: "Rating must be an integer from 1 to 5"
+            };
+        }
+
+        const updatedText = reviewData.text || "";
+        const updatedAt = new Date();
+
+        await db.collection("reviews").updateOne(
+            {
+                _id: reviewObjectId
+            },
+            {
+                $set: {
+                    rating: updatedRating,
+                    text: updatedText,
+                    updatedAt
+                }
+            }
+        );
+
+        const updatedUserRating = await rating.replaceUserRating(
+            existingReview.revieweeId,
+            existingReview.reviewType,
+            existingReview.rating,
+            updatedRating
+        );
+
+        const affectedUsers = await rating.recalculateReferralChain(
+            existingReview.revieweeId
+        );
+
+        let updatedListingRating = null;
+
+        if (existingReview.reviewType === "guest-to-host") {
+            updatedListingRating = await rating.replaceListingRating(
+                existingReview.listingId,
+                existingReview.rating,
+                updatedRating
+            );
+        }
+
+        return {
+            success: true,
+            status: 200,
+            message: "Review updated successfully",
+            review: {
+                ...existingReview,
+                rating: updatedRating,
+                text: updatedText,
+                updatedAt
+            },
+            updatedUserRating,
+            updatedListingRating,
+            affectedUsers
+        };
+    }
+
+
     async getReviewsForUser(userId) {
         const userObjectId = this.toObjectId(userId);
 
