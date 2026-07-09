@@ -33,6 +33,18 @@ app.get('/filter/filter-listings', (req, res) => {
       });
 });
 
+app.get('/api/listings', (req, res) => {
+      listings.getListingsByHost(req.query.hostId).then((result) => {
+            res.status(result.status).json(result);
+      }).catch((error) => {
+            console.error("Could not load host listings", error);
+            res.status(500).json({
+                  success: false,
+                  message: 'Unable to load host listings'
+            });
+      });
+})
+
 
 app.get('/listings/:id', (req, res) => {
       listings.getListingById(req.params.id).then((result) => {
@@ -44,6 +56,18 @@ app.get('/listings/:id', (req, res) => {
       }).catch((error) => {
             console.error(error);
             res.status(500).json({ message: 'Unable to load listing' });
+      });
+})
+
+app.post('/api/listings', (req, res) => {
+      listings.createListing(req.body || {}).then((result) => {
+            res.status(result.status).json(result);
+      }).catch((error) => {
+            console.error("Could not create listing", error);
+            res.status(500).json({
+                  success: false,
+                  message: 'Unable to create listing'
+            });
       });
 })
 
