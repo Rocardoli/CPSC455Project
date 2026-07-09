@@ -64,11 +64,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
 import './Settings.css';
 import axios from 'axios';
-
-const AVAILABLE_LANGUAGES = [
-  'English', 'French', 'Mandarin', 'Spanish', 'Hindi', 'Japanese',
-  'Korean', 'German', 'Portuguese', 'Arabic', 'Italian', 'Russian',
-];
+import { Weight, ALL_LANGUAGES } from '../../options';
 
 const CATEGORY_ITEMS = [
   { id: 'account', label: 'Account', icon: <PersonIcon /> },
@@ -97,38 +93,35 @@ export default function Settings() {
   const [showConfirmPw, setShowConfirmPw] = useState(false);
 
   // --- Guest Preferences ---
-  const guestPrefs = currentUser?.preferences?.guest || {};
   const [guestGender, setGuestGender] = useState('Any');
   const [guestAgeRange, setGuestAgeRange] = useState([18, 40]);
   const [guestMinStay, setGuestMinStay] = useState(7);
   const [guestLanguages, setGuestLanguages] = useState(['English']);
   const [guestMinRating, setGuestMinRating] = useState(2.5);
-  const [guestImportance, setGuestImportance] = useState({
-    gender: 'preferred',
-    age: 'preferred',
-    stay: 'flexible',
-    language: 'preferred',
-    rating: 'required',
+  const [guestWeight, setGuestWeight] = useState({
+    gender: Weight.REQUIRED,
+    ageRange: Weight.REQUIRED,
+    minStay: Weight.REQUIRED,
+    language: Weight.REQUIRED,
+    minRating: Weight.REQUIRED,
   });
 
   // --- Host Preferences ---
-  const hostPrefs = currentUser?.preferences?.host || {};
   const [hostGender, setHostGender] = useState('Any');
   const [hostAgeRange, setHostAgeRange] = useState([18, 40]);
   const [hostMinRating, setHostMinRating] = useState(2.5);
   const [hostLanguages, setHostLanguages] = useState(['English']);
-  const [hostImportance, setHostImportance] = useState(
-    hostPrefs.importance || {
-      gender: 'preferred',
-      age: 'preferred',
-      rating: 'required',
-      language: 'preferred',
+  const [hostWeight, setHostWeight] = useState({
+      gender: Weight.REQUIRED,
+      ageRange: Weight.REQUIRED,
+      minRating: Weight.REQUIRED,
+      language: Weight.REQUIRED,
     }
   );
 
   useMemo(() => {
     function getPreferences() {
-      axios.get("http://localhost:8080/users/preferences", {
+      axios.get("http://localhost:8080/api/filter/user-preferences", {
         params: {
           id: currentUser.id
         }
@@ -138,13 +131,13 @@ export default function Settings() {
         setGuestMinStay(result.data.guest.minStayDays);
         setGuestLanguages(result.data.guest.languages);
         setGuestMinRating(result.data.guest.minRating);
-        // setGuestImportance(result.data.guest.);
+        setGuestWeight(result.data.guest.weight);
 
         setHostGender(result.data.host.genderPreference);
         setHostAgeRange(result.data.host.ageRange);
         setHostMinRating(result.data.host.minRating);
         setHostLanguages(result.data.host.languages);
-        // setHostImportance(result.data.host.);
+        setHostWeight(result.data.host.weight);
       })
     }
     getPreferences();
@@ -205,27 +198,27 @@ export default function Settings() {
   };
 
   const handleSaveGuestPrefs = () => {
-    axios.put("http://localhost:8080/users/guest-preferences", {
+    axios.put("http://localhost:8080/api/filter/user-guest-preferences", {
       id: currentUser.id,
       gender: guestGender,
       ageRange: guestAgeRange,
       minStay: guestMinStay,
       languages: guestLanguages,
       minRating: guestMinRating,
-      importance: guestImportance,
+      weight: guestWeight,
     }).then(() => {
       showSnackbar('Guest preferences saved successfully!');
     });
   };
 
   const handleSaveHostPrefs = () => {
-    axios.put("http://localhost:8080/users/host-preferences", {
+    axios.put("http://localhost:8080/api/filter/user-host-preferences", {
       id: currentUser.id,
       gender: hostGender,
       ageRange: hostAgeRange,
       languages: hostLanguages,
       minRating: hostMinRating,
-      importance: hostImportance,
+      weight: hostWeight,
     }).then(() => {
       showSnackbar('Host preferences saved successfully!');
     })
@@ -253,37 +246,35 @@ export default function Settings() {
   const locationPrecisionLabels = ['City level', 'Neighborhood', 'Street'];
 
   // Build importance toggle
-  const ImportanceToggle = ({ value, onChange, id }) => (
-    <ToggleButtonGroup
-      value={value}
-      exclusive
-      onChange={(_, val) => val && onChange(val)}
-      size="small"
-      id={id}
-      sx={{
-        '& .MuiToggleButton-root': {
-          fontSize: '0.7rem',
-          px: 1.2,
-          py: 0.4,
-          fontWeight: 600,
-          textTransform: 'capitalize',
-          borderRadius: '6px !important',
-          border: '1px solid',
-          borderColor: 'divider',
-          '&.Mui-selected': {
-            color: '#fff',
-            '&[value="required"]': { bgcolor: 'error.main', borderColor: 'error.main' },
-            '&[value="preferred"]': { bgcolor: 'primary.main', borderColor: 'primary.main' },
-            '&[value="flexible"]': { bgcolor: 'success.main', borderColor: 'success.main' },
-          },
-        },
-      }}
-    >
-      <ToggleButton value="required">Required</ToggleButton>
-      <ToggleButton value="preferred">Preferred</ToggleButton>
-      <ToggleButton value="flexible">Flexible</ToggleButton>
-    </ToggleButtonGroup>
-  );
+  // const ImportanceToggle = ({ value, onChange, id }) => (
+  //   <ToggleButtonGroup
+  //     value={value}
+  //     exclusive
+  //     onChange={(_, val) => val && onChange(val)}
+  //     size="small"
+  //     id={id}
+  //     sx={{
+  //       '& .MuiToggleButton-root': {
+  //         fontSize: '0.7rem',
+  //         px: 1.2,
+  //         py: 0.4,
+  //         fontWeight: 600,
+  //         textTransform: 'capitalize',
+  //         borderRadius: '6px !important',
+  //         border: '1px solid',
+  //         borderColor: 'divider',
+  //         '&.Mui-selected': {
+  //           color: '#fff',
+  //           '&[value="required"]': { bgcolor: 'error.main', borderColor: 'error.main' },
+  //           '&[value="preferred"]': { bgcolor: 'primary.main', borderColor: 'primary.main' },
+  //         },
+  //       },
+  //     }}
+  //   >
+  //     <ToggleButton value={Weight.REQUIRED}>Required</ToggleButton>
+  //     <ToggleButton value={Weight.PREFERRED}>Preferred</ToggleButton>
+  //   </ToggleButtonGroup>
+  // );
 
   /* =====================
      RENDER SECTIONS
@@ -474,6 +465,11 @@ export default function Settings() {
             </RadioGroup>
           </FormControl>
         </div>
+
+        <ToggleButtonGroup size="small" exclusive value={guestWeight.gender} onChange={(e, v) => v && setGuestWeight({...guestWeight, gender: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Age Range */}
@@ -497,6 +493,10 @@ export default function Settings() {
             </div>
           </Box>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={guestWeight.ageRange} onChange={(e, v) => v && setGuestWeight({...guestWeight, ageRange: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Min Stay Length */}
@@ -515,6 +515,10 @@ export default function Settings() {
             />
           </Box>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={guestWeight.minStay} onChange={(e, v) => v && setGuestWeight({...guestWeight, minStay: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Preferred Languages */}
@@ -538,12 +542,16 @@ export default function Settings() {
               )}
               sx={{ borderRadius: '10px' }}
             >
-              {AVAILABLE_LANGUAGES.map((lang) => (
+              {ALL_LANGUAGES.map((lang) => (
                 <MenuItem key={lang} value={lang}>{lang}</MenuItem>
               ))}
             </Select>
           </FormControl>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={guestWeight.language} onChange={(e, v) => v && setGuestWeight({...guestWeight, language: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Minimum Host Rating */}
@@ -572,6 +580,10 @@ export default function Settings() {
             </Box>
           </Box>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={guestWeight.minRating} onChange={(e, v) => v && setGuestWeight({...guestWeight, minRating: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Actions */}
@@ -623,6 +635,10 @@ export default function Settings() {
             </RadioGroup>
           </FormControl>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={hostWeight.gender} onChange={(e, v) => v && setHostWeight({...hostWeight, gender: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Guest Age Range */}
@@ -646,6 +662,10 @@ export default function Settings() {
             </div>
           </Box>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={hostWeight.ageRange} onChange={(e, v) => v && setHostWeight({...hostWeight, ageRange: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Minimum Guest Rating */}
@@ -674,6 +694,10 @@ export default function Settings() {
             </Box>
           </Box>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={hostWeight.minRating} onChange={(e, v) => v && setHostWeight({...hostWeight, minRating: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Required Languages */}
@@ -697,12 +721,16 @@ export default function Settings() {
               )}
               sx={{ borderRadius: '10px' }}
             >
-              {AVAILABLE_LANGUAGES.map((lang) => (
+              {ALL_LANGUAGES.map((lang) => (
                 <MenuItem key={lang} value={lang}>{lang}</MenuItem>
               ))}
             </Select>
           </FormControl>
         </div>
+        <ToggleButtonGroup size="small" exclusive value={hostWeight.language} onChange={(e, v) => v && setHostWeight({...hostWeight, language: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
       </div>
 
       {/* Actions */}
