@@ -3,43 +3,6 @@ const rating = require("../services/rating");
 
 const router = express.Router();
 
-router.post("/reviews", async function(req, res) {
-    try {
-        const result = await rating.createReview(req.body);
-
-        res.status(result.status).send(result);
-    } catch (error) {
-        res.status(500).send({
-            success: false,
-            message: "Could not create review"
-        });
-    }
-});
-
-router.get("/users/:userId/reviews", async function(req, res) {
-    try {
-        const reviews = await rating.getReviewsForUser(req.params.userId);
-
-        res.send(reviews);
-    } catch (error) {
-        res.status(500).send({
-            message: "Could not load user reviews"
-        });
-    }
-});
-
-router.get("/listings/:listingId/reviews", async function(req, res) {
-    try {
-        const reviews = await rating.getReviewsForListing(req.params.listingId);
-
-        res.send(reviews);
-    } catch (error) {
-        res.status(500).send({
-            message: "Could not load listing reviews"
-        });
-    }
-});
-
 
 router.get("/users/:userId/ratings", async function(req, res) {
     try {
@@ -59,6 +22,7 @@ router.get("/users/:userId/ratings", async function(req, res) {
         });
     }
 });
+
 
 router.get("/listings/:listingId/ratings", async function(req, res) {
     try {
@@ -109,7 +73,6 @@ router.get("/admin/users", async function(req, res) {
         });
     }
 });
-
 
 
 module.exports = router;

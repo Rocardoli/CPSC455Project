@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
+import { createBooking } from '../../api/bookingApi';
 import {
   Box,
   Typography,
@@ -113,11 +114,13 @@ const amenityIconMap = {
   'bookshelf': <DeskIcon />,
 };
 
+import { getListingRating } from '../../api/ratingApi';
+import { getListingReviews } from '../../api/reviewApi';
 import {
-  getListingReviews,
-  getListingRating,
-} from '../../api/ratingApi';
-import { getDatabaseListingId, getFrontendUserId } from '../../api/ratingIdMap';
+  getDatabaseListingId,
+  getDatabaseUserId,
+  getFrontendUserId,
+} from '../../api/ratingIdMap';
 
 
 const getAmenityIcon = (amenity) => {
@@ -226,6 +229,9 @@ export default function ListingDetail() {
   const [bookingSnackbar, setBookingSnackbar] = useState(false);
   const [bookingError, setBookingError] = useState(false);
 
+  const [bookingErrorMessage, setBookingErrorMessage] = useState('');
+  const [bookingSubmitting, setBookingSubmitting] = useState(false);
+
   useEffect(() => {
     let isMounted = true;
 
@@ -301,12 +307,28 @@ export default function ListingDetail() {
 
   const handleBookingRequest = async () => {
     setBookingError(false);
+    setBookingErrorMessage('');
+
+    const databaseGuestId = getDatabaseUserId(currentUser?.id);
+
+    if (!databaseGuestId) {
+      setBookingErrorMessage('Could not identify the current user.');
+      setBookingError(true);
+      return;
+    }
+
+    if (!databaseListingId) {
+      setBookingErrorMessage('Could not identify this listing.');
+      setBookingError(true);
+      return;
+    }
+
+    setBookingSubmitting(true);
 
     try {
-      await axios.post('http://localhost:8080/bookings', {
-        listingId: listing.id,
-        guestId: currentUser?.id || 'guest-demo-user',
-        hostId: host.id,
+      await createBooking({
+        listingId: databaseListingId,
+        guestId: databaseGuestId,
         checkIn,
         checkOut,
         message,
@@ -318,7 +340,15 @@ export default function ListingDetail() {
       setMessage('');
     } catch (error) {
       console.error('Unable to send booking request', error);
+
+      setBookingErrorMessage(
+          error.response?.data?.message ||
+          'Booking request could not be sent. Please try again.'
+      );
+
       setBookingError(true);
+    } finally {
+      setBookingSubmitting(false);
     }
   };
 
@@ -732,7 +762,7 @@ export default function ListingDetail() {
                 fullWidth
                 size="large"
                 onClick={handleBookingRequest}
-                disabled={!checkIn || !checkOut}
+                disabled={!checkIn || !checkOut || bookingSubmitting}
                 sx={{
                   py: 1.5,
                   fontSize: '1.05rem',
@@ -740,7 +770,7 @@ export default function ListingDetail() {
                   borderRadius: 'var(--radius-sm)',
                 }}
               >
-                Request to Book
+                {bookingSubmitting ? 'Sending Request...' : 'Request to Book'}
               </Button>
 
               <Typography className="booking-reassurance">
@@ -875,7 +905,7 @@ export default function ListingDetail() {
             variant="filled"
             sx={{ width: '100%', borderRadius: 'var(--radius-sm)' }}
           >
-            Booking request could not be sent. Please try again.
+            {bookingErrorMessage || 'Booking request could not be sent. Please try again.'}
           </Alert>
         </Snackbar>
       </Box>

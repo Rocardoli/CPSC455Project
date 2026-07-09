@@ -27,12 +27,32 @@ const listingIdMap = {
 
 
 function getDatabaseUserId(frontendUserId) {
-  return userIdMap[frontendUserId] || null;
+  if (!frontendUserId) {
+    return null;
+  }
+
+  if (userIdMap[frontendUserId]) {
+    return userIdMap[frontendUserId];
+  }
+
+  const isMongoId = /^[a-f\d]{24}$/i.test(frontendUserId);
+
+  return isMongoId ? frontendUserId : null;
 }
 
 
 function getDatabaseListingId(frontendListingId) {
-  return listingIdMap[frontendListingId] || null;
+  if (!frontendListingId) {
+    return null;
+  }
+
+  if (listingIdMap[frontendListingId]) {
+    return listingIdMap[frontendListingId];
+  }
+
+  const isMongoId = /^[a-f\d]{24}$/i.test(frontendListingId);
+
+  return isMongoId ? frontendListingId : null;
 }
 
 function getFrontendUserId(databaseUserId) {

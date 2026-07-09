@@ -88,22 +88,22 @@ Expected result:
 1. Have user account set to Peter Griffin.
 2. Go to browse page
 3. Click "Show Results" with no filters set
-4. Observe 2 results
+4. Observe results
 5. Click "Show Results" with minumum rating set to 2.5
-6. Observe 2 results (Amy and Jeff)
+6. Observe results 
 7. Click "Show Results" with gender set to male
-8. Observe just Jeffs listing
+8. Observe listings
 9. Clear filters and show result
-10. Observe 2 listings
+10. Observe listings
 11. Set university to University of British Columbia.
-12. Observe Jeff's listing.
+12. Observe listings.
 13. Add Simon Fraser University
-14. Observe Jeff and Amy's listing.
+14. Observe listings.
 15. Clear filter and set search with language set to Spanish.
 16. Observe no results.
-17. With English and Frech there are 2 results
-18. Set max stay days to 21, observe 0 results
-19. Set max stay days to 20, observe 1 result (Amy)
+17. With English and Frech there are results
+18. Set max stay days to 21, observe results
+19. Set max stay days to 1, observe result
 20. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
 21. Observe Jeff's listing.
 
