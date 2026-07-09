@@ -178,6 +178,18 @@ const normalizeListing = (listing) => {
   };
 };
 
+function calculateAverageReviewRating(reviews) {
+  if (!reviews.length) {
+    return 0;
+  }
+
+  const total = reviews.reduce(function(sum, review) {
+    return sum + Number(review.rating || 0);
+  }, 0);
+
+  return Number((total / reviews.length).toFixed(1));
+}
+
 async function loadListingReviews(databaseListingId, setListingReviews, setReviewError) {
   if (!databaseListingId) {
     setListingReviews([]);
@@ -187,7 +199,14 @@ async function loadListingReviews(databaseListingId, setListingReviews, setRevie
   try {
     const reviews = await getListingReviews(databaseListingId);
 
-    setListingReviews(reviews);
+    const guestReviewsForThisListing = reviews.filter(function(review) {
+      const reviewListingId = review.listingId?._id || review.listingId;
+
+      return review.reviewType === "guest-to-host" &&
+          reviewListingId?.toString() === databaseListingId.toString();
+    });
+
+    setListingReviews(guestReviewsForThisListing);
     setReviewError("");
   } catch (error) {
     setListingReviews([]);
@@ -257,9 +276,9 @@ export default function ListingDetail() {
   const mockListing = getListingById(id);
   const listing = normalizeListing(apiData?.listing || mockListing);
   const host = normalizeHost(apiData?.host || (listing ? getUserById(listing.hostId) : null));
-  const databaseListingId = listing?.frontendId
-    ? getDatabaseListingId(listing.frontendId)
-    : listing?.id;
+  const databaseListingId =
+      getDatabaseListingId(listing?.frontendId || listing?.id || id) ||
+      listing?.id;
 
 
   useEffect(function() {
@@ -279,13 +298,11 @@ export default function ListingDetail() {
   const hostBookings = host ? getBookingsForHost(host.id) : [];
   const completedGuests = hostBookings.filter((b) => b.status === 'completed').length;
 
-  const displayedRating = listingRating
-      ? listingRating.rating
-      : listing?.rating || 0;
+  const displayedRating = calculateAverageReviewRating(listingReviews);
 
-  const displayedReviewCount = listingRating
-      ? listingRating.numRatings
-      : listing?.reviewCount || listingReviews.length;
+  const displayedReviewCount = listingReviews.length;
+
+
 
   // Handlers
   const handlePhotoOpen = (index = 0) => {

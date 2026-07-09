@@ -42,8 +42,32 @@ async function getUserReviews(userId) {
 }
 
 
+async function updateReview(reviewId, reviewerId, rating, text) {
+    const response = await fetch(`${API_URL}/reviews/${reviewId}`, {
+        method: "PATCH",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            reviewerId,
+            rating,
+            text
+        })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.message || "Could not update review");
+    }
+
+    return result;
+}
+
+
 export {
     createReview,
+    updateReview,
     getListingReviews,
     getUserReviews
 };
