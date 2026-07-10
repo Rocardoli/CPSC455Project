@@ -1,0 +1,19 @@
+## Milestone 3 Functionality
+
+| Functionality | Status | Type |
+| --- | --- | --- |
+| Booking request creation | Functional | Non-trivial |
+| Host and guest booking management | Functional | Non-trivial |
+| Booking status updates | Functional | Non-trivial |
+| Completed stays page | Functional | Standard |
+| Review creation after completed stays | Functional | Non-trivial |
+| Review editing | Functional | Non-trivial |
+| Review validation and duplicate prevention | Functional | Non-trivial |
+| Real listing reviews from database | Functional | Non-trivial |
+| Guest-only reviews on listing pages | Functional | Non-trivial |
+| User rating updates from reviews | Functional | Non-trivial |
+| Listing rating updates from reviews | Functional | Non-trivial |
+| Referral-based rating updates | Functional | Non-trivial |
+| Admin rating management | Functional | Stretch / Non-trivial |
+
+At this milestone, the core booking, review, and rating flow is functional. Guests can request bookings, hosts can manage booking statuses, completed stays can be reviewed, and reviews are connected to the database. Listing pages now show real database reviews for the current listing and only display guest-to-host reviews. Creating or editing reviews updates the related user, listing, and referral-based ratings.
