@@ -2,10 +2,23 @@ const { ObjectId } = require("mongodb");
 const { db } = require("../config/db");
 
 function toObjectId(id) {
-    if (!id || !ObjectId.isValid(id)) {
+    if (id instanceof ObjectId) {
+        return id;
+    }
+
+    if (!id) {
         return null;
     }
-    return new ObjectId(id);
+
+    if (ObjectId.isValid(id)) {
+        return new ObjectId(id);
+    }
+
+    if (typeof id === "string" && id.length >= 20) {
+        return id;
+    }
+
+    return null;
 }
 
 async function getListingById(listingId) {

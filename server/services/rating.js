@@ -10,11 +10,19 @@ function toObjectId(id) {
         return id;
     }
 
-    if (!id || !ObjectId.isValid(id)) {
+    if (!id) {
         return null;
     }
 
-    return new ObjectId(id);
+    if (ObjectId.isValid(id)) {
+        return new ObjectId(id);
+    }
+
+    if (typeof id === "string" && id.length >= 20) {
+        return id;
+    }
+
+    return null;
 }
 
 

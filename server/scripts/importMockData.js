@@ -302,9 +302,27 @@ function getDatabaseListingId(frontendListingId) {
 }
 
 
+function getFrontendUserId(databaseUserId) {
+  for (const [frontendId, dbId] of Object.entries(userIdMap)) {
+    if (dbId === databaseUserId) return frontendId;
+  }
+  return databaseUserId;
+}
+
+
+function getFrontendListingId(databaseListingId) {
+  for (const [frontendId, dbId] of Object.entries(listingIdMap)) {
+    if (dbId === databaseListingId) return frontendId;
+  }
+  return databaseListingId;
+}
+
+
 export {
   getDatabaseUserId,
-  getDatabaseListingId
+  getDatabaseListingId,
+  getFrontendUserId,
+  getFrontendListingId
 };
 `;
 

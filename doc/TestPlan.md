@@ -67,25 +67,25 @@ Expected result:
 
 ### Manual Test 1: Browse Page with User Host Preferences
 
-1. Have user account set to Peter Griffin (Male, 29 years old, speaks just French, guest rating of 3.1).
-2. Go to browse page observe Amy's listing.
-3. Switch to Amy's profile at the bottom of the user settings.
-4. Set Host Preferences to have age 18-25
-5. Switch back to Peter
-6. Observe Amy's listing is missing from the browse page
-7. Set Amy's Host Preferences back, change a different field and repeat.
+1. Have user account set to Rex Li (Male, 25 years old, speaks English, guest rating of 4.2).
+2. Go to browse page observe Han's listing.
+3. Switch to Han's profile at the bottom of the user settings.
+4. Set Host Preferences to have age 18-24
+5. Switch back to Rex
+6. Observe Han's listing is missing from the browse page
+7. Set Han's Host Preferences back, change a different field and repeat.
 
 ### Manual Test 2: Browse Page with User User Preferences
 
-1. Have user account set to Peter Griffin.
-2. Go to browse page observe Amy's (Female, 22 years old, speaks English and French, has a host rating of 3, has a listing for 20 days) listing.
+1. Have user account set to Rex Li.
+2. Go to browse page observe Han's (Female, 26 years old, speaks English, French, and Mandarin, has a host rating of 4.9) listing.
 3. Set Guest Preferences to have age 38-40
-4. Observe Amy's listing is missing from the browse page
-5. Set Peter's Guest Preferences back, change a different field and repeat.
+4. Observe Han's listing is missing from the browse page
+5. Set Rex's Guest Preferences back, change a different field and repeat.
 
 ### Manual Test 3: Search Filter
 
-1. Have user account set to Peter Griffin.
+1. Have user account set to Rex Li.
 2. Go to browse page
 3. Click "Show Results" with no filters set
 4. Observe results
@@ -105,7 +105,7 @@ Expected result:
 18. Set max stay days to 21, observe results
 19. Set max stay days to 1, observe result
 20. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
-21. Observe Jeff's listing.
+21. Observe Arshvir's listing.
 
 ## Lodging Page and Booking Request Test Plan
 
