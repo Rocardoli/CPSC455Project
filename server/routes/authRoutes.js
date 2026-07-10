@@ -104,8 +104,19 @@ router.post("/auth/verify-token", async function(req, res) {
       uid = decodedToken.uid;
     } else {
       // Local simulation fallback
-      // For testing, if token matches a mock user ID, use it
-      uid = token;
+      // If it is a real Firebase JWT token, decode the payload to extract the UID
+      if (typeof token === "string" && token.startsWith("eyJ") && token.split(".").length === 3) {
+        try {
+          const payloadBase64 = token.split(".")[1];
+          const payloadJson = Buffer.from(payloadBase64, "base64").toString("utf-8");
+          const payload = JSON.parse(payloadJson);
+          uid = payload.user_id || payload.uid || payload.sub || token;
+        } catch (e) {
+          uid = token;
+        }
+      } else {
+        uid = token;
+      }
     }
 
     const user = await db.collection("users").findOne({ _id: uid });
