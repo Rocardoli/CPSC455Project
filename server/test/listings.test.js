@@ -1,6 +1,8 @@
 const assert = require("assert");
+const { ObjectId } = require("mongodb");
 
 const {
+    buildDocumentIdQueries,
     isValidDateString,
     isValidDateRange,
     normaliseAvailability,
@@ -9,6 +11,32 @@ const {
 
 
 describe("Listing Helper Tests", function() {
+    describe("buildDocumentIdQueries", function() {
+        it("should support Mongo ObjectId strings and frontend ids", function() {
+            const id = "64b7fce2a7c85f00320edcba";
+            const result = buildDocumentIdQueries(id);
+
+            assert.equal(result.length, 4);
+            assert.equal(result[0]._id instanceof ObjectId, true);
+            assert.deepEqual(result.slice(1), [
+                { _id: id },
+                { frontendId: id },
+                { id }
+            ]);
+        });
+
+        it("should support Firebase uid string ids", function() {
+            const id = "firebase-user-123";
+            const result = buildDocumentIdQueries(id);
+
+            assert.deepEqual(result, [
+                { _id: id },
+                { frontendId: id },
+                { id }
+            ]);
+        });
+    });
+
     describe("isValidDateString", function() {
         it("should accept valid ISO date strings", function() {
             assert.equal(isValidDateString("2026-07-01"), true);

@@ -72,7 +72,7 @@ function normaliseLocation(location) {
     };
 }
 
-async function findDocumentById(collectionName, id) {
+function buildDocumentIdQueries(id) {
     const objectId = toObjectId(id);
     const queries = [];
 
@@ -81,9 +81,16 @@ async function findDocumentById(collectionName, id) {
     }
 
     if (typeof id === "string") {
+        queries.push({ _id: id });
         queries.push({ frontendId: id });
         queries.push({ id });
     }
+
+    return queries;
+}
+
+async function findDocumentById(collectionName, id) {
+    const queries = buildDocumentIdQueries(id);
 
     if (queries.length === 0) {
         return null;
@@ -95,10 +102,10 @@ async function findDocumentById(collectionName, id) {
 }
 
 async function getListingById(listingId) {
-    const objectId = toObjectId(listingId);
-    const listingQuery = objectId
-        ? { _id: objectId }
-        : { $or: [{ id: listingId }, { frontendId: listingId }] };
+    const listingQueries = buildDocumentIdQueries(listingId);
+    const listingQuery = listingQueries.length === 1
+        ? listingQueries[0]
+        : { $or: listingQueries };
 
     const listing = await db.collection("listings").findOne(listingQuery);
     if (!listing) {
@@ -107,9 +114,7 @@ async function getListingById(listingId) {
 
     let host = null;
     if (listing.hostId) {
-        const hostObjectId = toObjectId(listing.hostId.toString());
-        const hostQuery = hostObjectId ? { _id: hostObjectId } : { id: listing.hostId };
-        host = await db.collection("users").findOne(hostQuery);
+        host = await findDocumentById("users", listing.hostId.toString());
     }
 
     const reviewListingIds = [
@@ -256,6 +261,7 @@ async function createListing(listingData) {
 
 module.exports = {
     toObjectId,
+    buildDocumentIdQueries,
     isValidDateString,
     isValidDateRange,
     normaliseAvailability,
