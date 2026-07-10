@@ -1,6 +1,26 @@
 const { ObjectId } = require("mongodb");
 const {client, db} = require("../config/db");
 
+function toObjectId(id) {
+    if (id instanceof ObjectId) {
+        return id;
+    }
+
+    if (!id) {
+        return null;
+    }
+
+    if (ObjectId.isValid(id)) {
+        return new ObjectId(id);
+    }
+
+    if (typeof id === "string" && id.length >= 20) {
+        return id;
+    }
+
+    return null;
+}
+
 // For when the user uses the search functionality 
 async function filteredListings(filters) {
     const userId = filters.id;
@@ -13,7 +33,7 @@ async function filteredListings(filters) {
     let guestAge;
     let userGuestPreferences;
     await db.collection("users").findOne({
-        _id: new ObjectId(userId)
+        _id: toObjectId(userId)
     }).then((user) => {
         guestLanguages = user.languages;
         guestRating = user.guestRating;
