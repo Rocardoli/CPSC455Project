@@ -35,11 +35,19 @@ async function filteredListings(filters) {
     await db.collection("users").findOne({
         _id: toObjectId(userId)
     }).then((user) => {
-        guestLanguages = user.languages;
-        guestRating = user.guestRating;
-        guestGender = user.gender;
-        guestAge = user.age;
-        userGuestPreferences = user.preferences.guest;
+        if (user) {
+            guestLanguages = user.languages || [];
+            guestRating = user.guestRating || 5.0;
+            guestGender = user.gender || "Any";
+            guestAge = user.age || 20;
+            userGuestPreferences = user.preferences?.guest || { genderPreference: 'Any', ageRange: [18, 35], minStayDays: 7, languages: ['English'] };
+        } else {
+            guestLanguages = [];
+            guestRating = 5.0;
+            guestGender = "Any";
+            guestAge = 20;
+            userGuestPreferences = { genderPreference: 'Any', ageRange: [18, 35], minStayDays: 7, languages: ['English'] };
+        }
     });
 
     // If no filters are applied (defaultListings == true) then apply the user's guest preferences
