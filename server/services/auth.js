@@ -23,19 +23,23 @@ async function verifyEmailDomain(email) {
   }
 
   const domain = email.split("@")[1].toLowerCase();
+  const parts = domain.split(".");
 
   try {
-    const url = `http://universities.hipolabs.com/search?domain=${domain}`;
-    const response = await fetch(url);
-    if (!response.ok) {
-      return { isValid: false, message: "Error communicating with university database" };
-    }
-
-    const data = await response.json();
-    if (Array.isArray(data) && data.length > 0) {
-      // Find the university name
-      const universityName = data[0].name;
-      return { isValid: true, university: universityName };
+    // Try checking progressively shorter parent domains (e.g. students.ubc.ca -> ubc.ca)
+    // as long as the remaining domain has at least 2 parts (e.g. we do not query just 'ca' or 'edu')
+    for (let i = 0; i <= parts.length - 2; i++) {
+      const queryDomain = parts.slice(i).join(".");
+      const url = `http://universities.hipolabs.com/search?domain=${queryDomain}`;
+      
+      const response = await fetch(url);
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const universityName = data[0].name;
+          return { isValid: true, university: universityName };
+        }
+      }
     }
 
     return { isValid: false, message: "Email domain is not associated with a registered university" };
@@ -43,7 +47,9 @@ async function verifyEmailDomain(email) {
     console.error("Email domain validation failed:", error);
     // Fail-safe default fallback: check for standard .edu or .ca domain matches if API is temporarily down
     if (domain.endsWith(".edu") || domain.endsWith(".ca") || domain.includes(".edu.")) {
-      let inferredName = domain.split(".")[0].toUpperCase() + " University";
+      // Inferred name should be from the base university domain name (e.g. students.ubc.ca -> UBC)
+      const baseUniversityPart = parts[parts.length - 2] || parts[0];
+      let inferredName = baseUniversityPart.toUpperCase() + " University";
       return { isValid: true, university: inferredName };
     }
     return { isValid: false, message: "Validation service error. Domain could not be verified." };
