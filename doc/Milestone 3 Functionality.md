@@ -2,6 +2,7 @@
 
 | Functionality | State | Type | How to Use / Notes |
 | --- | --- | --- | --- |
+| New user authentication | Functional | Non-trivial | New users have their email addresses verified and must provide a valid referral code |
 | Booking requests | Functional | Non-trivial | Guests can request a stay from a listing detail page by selecting check-in/check-out dates and submitting a message. |
 | Booking management | Functional | Non-trivial | Users can view bookings as a guest or host. Hosts can approve, reject, cancel, or complete bookings depending on booking status. |
 | Completed stays | Functional | Standard | Completed bookings appear in the Past Stays page and are used to enable review creation. |
