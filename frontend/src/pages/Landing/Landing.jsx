@@ -171,7 +171,7 @@ export default function Landing() {
           </h1>
 
           {/* Search Bar */}
-          <div className="hero-search-bar" id="hero-search-bar">
+          {/* <div className="hero-search-bar" id="hero-search-bar">
             <div className="search-field">
               <span className="search-field-label">Location</span>
               <input
@@ -213,7 +213,7 @@ export default function Landing() {
               <SearchIcon sx={{ fontSize: 20 }} />
               Explore Stays
             </button>
-          </div>
+          </div> */}
         </div>
 
         {/* Scroll indicator */}
@@ -379,155 +379,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ========== FEATURED LISTINGS ========== */}
-      <section
-        className="landing-section landing-section-dark"
-        id="featured-listings-section"
-        ref={featuredRef}
-        style={{
-          opacity: featuredInView ? 1 : 0,
-          transform: featuredInView ? 'translateY(0)' : 'translateY(30px)',
-          transition: 'opacity 0.7s ease-out, transform 0.7s ease-out',
-        }}
-      >
-        <div className="container">
-          <div className="section-header">
-            <p className="section-overline">Featured Stays</p>
-            <h2 className="section-title">Popular Couches Near You</h2>
-            <p className="section-description">
-              Hand-picked listings from top-rated student hosts.
-            </p>
-          </div>
-
-          <div className="featured-listings-grid">
-            {featuredListings.map((listing, index) => {
-              const host = getUserById(listing.hostId);
-              return (
-                <Link
-                  key={listing.id}
-                  to={`/listing/${listing.id}`}
-                  className="listing-card-link"
-                  id={`featured-listing-${listing.id}`}
-                  style={{
-                    animationDelay: `${index * 0.1}s`,
-                  }}
-                >
-                  <Card
-                    className="listing-card"
-                    elevation={0}
-                    sx={{
-                      background: 'var(--color-surface)',
-                      border: '1px solid var(--color-border-light)',
-                      boxShadow: 'var(--shadow-card)',
-                      borderRadius: 'var(--radius-md)',
-                    }}
-                  >
-                    {/* Image */}
-                    <div className="listing-card-image-wrapper">
-                      <img
-                        className="listing-card-image"
-                        src={listing.images[0]}
-                        alt={listing.title}
-                        loading="lazy"
-                      />
-                      <div className="listing-card-rating-badge">
-                        <StarIcon sx={{ fontSize: 14, color: '#FFD700' }} />
-                        {listing.rating}
-                      </div>
-                    </div>
-
-                    {/* Body */}
-                    <CardContent className="listing-card-body" sx={{ p: '16px !important' }}>
-                      <h3 className="listing-card-title">{listing.title}</h3>
-                      <p className="listing-card-city">
-                        <LocationOnIcon
-                          sx={{
-                            fontSize: 14,
-                            verticalAlign: 'text-bottom',
-                            mr: 0.3,
-                            color: 'var(--color-text-tertiary)',
-                          }}
-                        />
-                        {listing.location.city}, {listing.location.province}
-                      </p>
-
-                      {/* Host */}
-                      {host && (
-                        <div className="listing-card-host">
-                          <Avatar
-                            src={host.profilePicture}
-                            alt={host.firstName}
-                            sx={{ width: 28, height: 28 }}
-                          />
-                          <span className="listing-card-host-name">
-                            {host.firstName} {host.lastName[0]}.
-                          </span>
-                          <Rating
-                            value={host.hostRating}
-                            precision={0.1}
-                            size="small"
-                            readOnly
-                            sx={{ ml: 'auto' }}
-                          />
-                        </div>
-                      )}
-
-                      {/* Tags */}
-                      <div className="listing-card-tags">
-                        {listing.tags.slice(0, 3).map((tag) => (
-                          <Chip
-                            key={tag}
-                            label={tag}
-                            size="small"
-                            sx={{
-                              fontSize: '0.7rem',
-                              height: 24,
-                              fontWeight: 500,
-                              background: 'var(--color-bg-tertiary)',
-                              color: 'var(--color-text-secondary)',
-                              border: 'none',
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-
-          <Box sx={{ textAlign: 'center', mt: 5 }}>
-            <Button
-              id="view-all-listings-btn"
-              component={Link}
-              to="/browse"
-              variant="outlined"
-              endIcon={<ArrowForwardIcon />}
-              sx={{
-                borderRadius: 'var(--radius-sm)',
-                borderColor: 'var(--color-primary)',
-                color: 'var(--color-primary)',
-                fontWeight: 600,
-                px: 4,
-                py: 1.2,
-                textTransform: 'none',
-                fontSize: '0.95rem',
-                '&:hover': {
-                  borderColor: 'var(--color-primary-dark)',
-                  background: 'rgba(255, 56, 92, 0.06)',
-                },
-              }}
-            >
-              View All Listings
-            </Button>
-          </Box>
-        </div>
-      </section>
-
-
-
-
 
       {/* ========== BOTTOM CTA ========== */}
       <section className="landing-cta-section" id="cta-section">
@@ -563,7 +414,7 @@ export default function Landing() {
             >
               Get Started Free
             </Button>
-            <Button
+            {/* <Button
               id="cta-browse-btn"
               component={Link}
               to="/browse"
@@ -586,7 +437,7 @@ export default function Landing() {
               }}
             >
               Browse Listings
-            </Button>
+            </Button> */}
           </Box>
         </div>
       </section>

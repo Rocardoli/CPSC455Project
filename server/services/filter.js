@@ -1,12 +1,9 @@
 const { ObjectId } = require("mongodb");
 const {client, db} = require("../config/db");
+const { Weight } = require('../config/options');
 
-const Weight = Object.freeze({
-    REQUIRED: 'required',
-    PREFERRED: 'preferred',
-});
 
-function checkHostPreferences(host, userId, listing, guestAge, guestLanguages, guestRating, guestGender, result) {
+function checkHostPreferences(host, guestAge, guestLanguages, guestRating, guestGender) {
     // Check host preferences
     const hostPreferences = host.preferences.host;
     if (((guestAge < hostPreferences.ageRange[0]) || (guestAge > hostPreferences.ageRange[1])) &&
@@ -36,7 +33,6 @@ function checkHostPreferences(host, userId, listing, guestAge, guestLanguages, g
 
 function checkUserPreferences(host, listing, userGuestPreferences) {
     // Check User Preferences
-    console.log(userGuestPreferences);
     let filterScore = 0;
     if ((host.age < userGuestPreferences.ageRange[0]) || (host.age > userGuestPreferences.ageRange[1])) {
         if (userGuestPreferences.weight.ageRange == Weight.REQUIRED) {
@@ -269,7 +265,7 @@ async function filteredListings(filters) {
                     continue;
                 }
                 if (listing.hostId.toString() != userId) {
-                    meetsHostPref = checkHostPreferences(host, userId, listing, guestAge, guestLanguages, guestRating, guestGender, result);
+                    meetsHostPref = checkHostPreferences(host, guestAge, guestLanguages, guestRating, guestGender);
                     if (meetsHostPref) {
                         result.push({ "listing": listing, "score": 0});
                     }
@@ -295,7 +291,7 @@ async function filteredListings(filters) {
                     }
 
                     // Check host preferences
-                    meetsHostPref = checkHostPreferences(host, userId, listing, guestAge, guestLanguages, guestRating, guestGender, result);
+                    meetsHostPref = checkHostPreferences(host, guestAge, guestLanguages, guestRating, guestGender);
                     if (meetsHostPref) {
                         result.push({ "listing": listing, "score": userPrefResult.score});
                     }
@@ -351,7 +347,7 @@ async function filteredListings(filters) {
                     }
 
                     // Check host preferences
-                    let meetsHostPref = checkHostPreferences(host, userId, listing, guestAge, guestLanguages, guestRating, guestGender, result);
+                    let meetsHostPref = checkHostPreferences(host, guestAge, guestLanguages, guestRating, guestGender);
                     if (meetsHostPref) {
                         result.push({ "listing": listing, "score": filterResult.score});
                     }
@@ -363,4 +359,4 @@ async function filteredListings(filters) {
     return sortedResult;
 }
 
-module.exports = {filteredListings};
+module.exports = {filteredListings, checkHostPreferences, checkUserPreferences};
