@@ -215,16 +215,18 @@ export default function Header() {
               {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
             </IconButton>
 
-            <Button
-              variant={isAdminMode ? 'contained' : 'outlined'}
-              color={isAdminMode ? 'secondary' : 'inherit'}
-              size="small"
-              startIcon={<AdminPanelSettings />}
-              onClick={handleAdminModeToggle}
-              sx={{ borderRadius: 'var(--radius-full)' }}
-            >
-              {isAdminMode ? 'Admin On' : 'Admin'}
-            </Button>
+            {isAuthenticated && currentUser && (
+              <Button
+                variant={isAdminMode ? 'contained' : 'outlined'}
+                color={isAdminMode ? 'secondary' : 'inherit'}
+                size="small"
+                startIcon={<AdminPanelSettings />}
+                onClick={handleAdminModeToggle}
+                sx={{ borderRadius: 'var(--radius-full)' }}
+              >
+                {isAdminMode ? 'Admin On' : 'Admin'}
+              </Button>
+            )}
 
             {/* {!isMobile && <DevUserSwitcher />} */}
 
