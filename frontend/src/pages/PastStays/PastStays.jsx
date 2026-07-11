@@ -3,15 +3,16 @@ import { Link } from 'react-router-dom';
 import {
   Box, Typography, ToggleButtonGroup, ToggleButton, Card, CardContent,
   Avatar, Chip, Button, Dialog, DialogTitle, DialogContent, DialogActions,
-  TextField, Rating as MuiRating, Snackbar, Alert, Divider,
+  TextField, Rating as MuiRating, Snackbar, Alert, Divider, MenuItem,
   CircularProgress,
 } from '@mui/material';
 import {
-  Star, RateReview, FlightTakeoff, HomeWork,
+  Star, RateReview, FlightTakeoff, HomeWork, Report as ReportIcon,
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { getBookings } from '../../api/bookingApi';
 import { createReview, updateReview, getUserReviews } from '../../api/reviewApi';
+import { REPORT_REASONS, createReport } from '../../api/reportApi';
 import {
   getDatabaseUserId,
   getFrontendListingId,
@@ -196,6 +197,15 @@ export default function PastStays() {
     rating: 5,
     text: ''
   });
+  const [reportDialog, setReportDialog] = useState({
+    open: false,
+    review: null,
+    label: ''
+  });
+  const [reportForm, setReportForm] = useState({
+    reason: REPORT_REASONS[0],
+    details: ''
+  });
   const [snackbar, setSnackbar] = useState({
     open: false,
     message: '',
@@ -203,6 +213,7 @@ export default function PastStays() {
   });
   const [loading, setLoading] = useState(false);
   const [submittingReview, setSubmittingReview] = useState(false);
+  const [submittingReport, setSubmittingReport] = useState(false);
 
   const databaseUserId = getDatabaseUserId(currentUser?.id);
 
@@ -358,6 +369,28 @@ export default function PastStays() {
     });
   }
 
+  function openReportDialog(review, label) {
+    setReportForm({
+      reason: REPORT_REASONS[0],
+      details: ''
+    });
+
+    setReportDialog({
+      open: true,
+      review,
+      label
+    });
+  }
+
+
+  function closeReportDialog() {
+    setReportDialog({
+      open: false,
+      review: null,
+      label: ''
+    });
+  }
+
 
   async function handleSubmitReview() {
     const booking = reviewDialog.booking;
@@ -436,6 +469,39 @@ export default function PastStays() {
       await loadCompletedStays();
     } finally {
       setSubmittingReview(false);
+    }
+  }
+
+  async function handleSubmitReport() {
+    if (!reportDialog.review || !databaseUserId) {
+      return;
+    }
+
+    setSubmittingReport(true);
+
+    try {
+      await createReport({
+        reviewId: getIdString(reportDialog.review._id),
+        reporterId: databaseUserId,
+        reason: reportForm.reason,
+        details: reportForm.details
+      });
+
+      closeReportDialog();
+
+      setSnackbar({
+        open: true,
+        message: 'Report submitted for admin review.',
+        severity: 'success'
+      });
+    } catch (error) {
+      setSnackbar({
+        open: true,
+        message: error.message || 'Could not submit report.',
+        severity: 'error'
+      });
+    } finally {
+      setSubmittingReport(false);
     }
   }
 
@@ -641,7 +707,7 @@ export default function PastStays() {
                                         }}
                                     />
 
-                                    <Typography variant="body2" color="text.secondary">
+                                    <Typography variant="body2" className="stay-review-text">
                                       {myReview.text || 'No written comment.'}
                                     </Typography>
                                   </Box>
@@ -657,9 +723,22 @@ export default function PastStays() {
                                         p: 1.5
                                       }}
                                   >
-                                    <Typography variant="body2" fontWeight={700} sx={{ mb: 0.5 }}>
-                                      Review from {view === 'guest' ? 'host' : 'guest'}
-                                    </Typography>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mb: 0.5 }}>
+                                      <Typography variant="body2" fontWeight={700}>
+                                        Review from {view === 'guest' ? 'host' : 'guest'}
+                                      </Typography>
+
+                                      <Button
+                                          size="small"
+                                          color="error"
+                                          variant="outlined"
+                                          startIcon={<ReportIcon />}
+                                          onClick={() => openReportDialog(receivedReview, `review from ${view === 'guest' ? 'host' : 'guest'}`)}
+                                          sx={{ borderRadius: 'var(--radius-full)' }}
+                                      >
+                                        Report
+                                      </Button>
+                                    </Box>
 
                                     <MuiRating
                                         value={receivedReview.rating}
@@ -671,7 +750,7 @@ export default function PastStays() {
                                         }}
                                     />
 
-                                    <Typography variant="body2" color="text.secondary">
+                                    <Typography variant="body2" className="stay-review-text">
                                       {receivedReview.text || 'No written comment.'}
                                     </Typography>
                                   </Box>
@@ -745,6 +824,77 @@ export default function PastStays() {
                   : reviewDialog.mode === 'edit'
                       ? 'Save Changes'
                       : 'Submit Review'}
+            </Button>
+          </DialogActions>
+        </Dialog>
+
+        <Dialog
+            open={reportDialog.open}
+            onClose={closeReportDialog}
+            maxWidth="sm"
+            fullWidth
+        >
+          <DialogTitle sx={{ fontWeight: 700 }}>
+            Report {reportDialog.label || 'review'}
+          </DialogTitle>
+
+          <DialogContent>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, pt: 1 }}>
+              <Typography variant="body2" color="text.secondary">
+                Choose why this review should be checked by an admin.
+              </Typography>
+
+              <TextField
+                  id="report-reason"
+                  select
+                  label="Reason"
+                  value={reportForm.reason}
+                  onChange={(event) => setReportForm({
+                    ...reportForm,
+                    reason: event.target.value
+                  })}
+                  fullWidth
+              >
+                {REPORT_REASONS.map(function(reason) {
+                  return (
+                      <MenuItem key={reason} value={reason}>
+                        {reason}
+                      </MenuItem>
+                  );
+                })}
+              </TextField>
+
+              <TextField
+                  id="report-details"
+                  label="Additional details"
+                  value={reportForm.details}
+                  onChange={(event) => setReportForm({
+                    ...reportForm,
+                    details: event.target.value
+                  })}
+                  multiline
+                  rows={4}
+                  fullWidth
+                  placeholder="Explain what an admin should look at..."
+              />
+            </Box>
+          </DialogContent>
+
+          <DialogActions sx={{ p: 2 }}>
+            <Button
+                onClick={closeReportDialog}
+                disabled={submittingReport}
+            >
+              Cancel
+            </Button>
+
+            <Button
+                variant="contained"
+                color="error"
+                onClick={handleSubmitReport}
+                disabled={submittingReport || !reportForm.reason}
+            >
+              {submittingReport ? 'Submitting...' : 'Submit Report'}
             </Button>
           </DialogActions>
         </Dialog>

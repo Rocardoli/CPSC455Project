@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { Box } from '@mui/material';
 import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
+import { AdminModeProvider } from './context/AdminModeContext';
 import Header from './components/Layout/Header';
 import Footer from './components/Layout/Footer';
 import Landing from './pages/Landing/Landing';
@@ -15,6 +16,7 @@ import Bookings from './pages/Bookings/Bookings';
 import PastStays from './pages/PastStays/PastStays';
 import Settings from './pages/Settings/Settings';
 import AdminRatings from './pages/Admin/AdminRatings';
+import AdminReports from './pages/Admin/AdminReports';
 
 function AppContent() {
   return (
@@ -34,6 +36,7 @@ function AppContent() {
           <Route path="/stays" element={<PastStays />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/admin/ratings" element={<AdminRatings />} />
+          <Route path="/admin/reports" element={<AdminReports />} />
 
 
         </Routes>
@@ -47,9 +50,11 @@ export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <BrowserRouter>
-          <AppContent />
-        </BrowserRouter>
+        <AdminModeProvider>
+          <BrowserRouter>
+            <AppContent />
+          </BrowserRouter>
+        </AdminModeProvider>
       </AuthProvider>
     </ThemeProvider>
   );
