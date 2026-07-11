@@ -59,7 +59,7 @@ export default function Browse() {
   const [activeCategory, setActiveCategory] = useState('All');
   const [showMap, setShowMap] = useState(!isMobile);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sortBy, setSortBy] = useState('rating');
+  const [sortBy, setSortBy] = useState('default');
   const [listings, setListings] = useState([]);
   
   const [dateError, setDateError] = useState(false);
@@ -214,6 +214,7 @@ export default function Browse() {
             startAdornment={<SortIcon sx={{ mr: 0.5, color: 'text.secondary', fontSize: 18 }} />}
             sx={{ borderRadius: 'var(--radius-full)', fontSize: '0.875rem' }}
           >
+            <MenuItem value="default">Default</MenuItem>
             <MenuItem value="rating">Top Rated</MenuItem>
             <MenuItem value="reviews">Most Reviews</MenuItem>
             <MenuItem value="newest">Newest</MenuItem>

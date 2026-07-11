@@ -35,7 +35,7 @@ router.put('/filter/user-host-preferences', (req, res) => {
       const userId = req.body.id;
       const hostPreferences = req.body;
 
-      console.log(hostPreferences)
+      // console.log(hostPreferences)
 
       users.setUserHostPreferences(userId, hostPreferences).then(() => {
             res.status(200).json({ message: 'Success' });
