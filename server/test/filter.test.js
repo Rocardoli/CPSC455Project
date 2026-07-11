@@ -608,7 +608,4 @@ describe("checkUserPreferences Tests", () => {
     });
   });
 
-  describe("checkUserPreferences Languages Tests", () => {
-
-  });
 })
