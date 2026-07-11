@@ -184,7 +184,41 @@ async function signUpUser(userData) {
       showPhone: false,
       showEmail: true
     },
-    accountType: "both"
+    accountType: "both",
+    preferences: {
+      "host": {
+        "ageRange": [
+          18,
+          40
+        ],
+        "genderPreference": "Any",
+        "languages": [],
+        "minRating": 1,
+        "weight": {
+          "gender": "required",
+          "ageRange": "required",
+          "minRating": "required",
+          "language": "required"
+        }
+      },
+      "guest": {
+        "ageRange": [
+          18,
+          40
+        ],
+        "genderPreference": "Any",
+        "languages": [],
+        "minRating": 1,
+        "minStayDays": 1,
+        "weight": {
+          "gender": "required",
+          "ageRange": "required",
+          "minStay": "required",
+          "language": "required",
+          "minRating": "required"
+        }
+      }
+    }
   };
 
   // Insert user

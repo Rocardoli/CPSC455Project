@@ -1093,7 +1093,7 @@ export default function Settings() {
             {SECTION_RENDERERS[activeCategory]?.()}
 
             {/* Developer Tools always visible at bottom */}
-            {renderDevTools()}
+            {/* {renderDevTools()} */}
           </main>
         </div>
       </div>

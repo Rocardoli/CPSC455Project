@@ -201,7 +201,7 @@ export default function Header() {
               {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
             </IconButton>
 
-            {!isMobile && <DevUserSwitcher />}
+            {/* {!isMobile && <DevUserSwitcher />} */}
 
             {isAuthenticated && currentUser ? (
               <>
