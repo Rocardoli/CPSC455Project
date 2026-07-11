@@ -204,3 +204,8 @@ Expected result:
 4. Repeat for each preference.
 5. Repeat with "Preferred" weight, if not met expect "... does not meet your preferred ...".
 6. If everything is met there should be no note releating to preferrences.
+
+## Automation Tests
+
+1. cd into server directory
+2. run `npm test` 
