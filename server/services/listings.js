@@ -139,7 +139,10 @@ async function getListingById(listingId) {
 
     const reviews = reviewListingIds.length
         ? await db.collection("reviews")
-            .find({ $or: reviewListingIds.map((id) => ({ listingId: id })) })
+            .find({
+                $or: reviewListingIds.map((id) => ({ listingId: id })),
+                status: { $ne: "hidden" }
+            })
             .toArray()
         : [];
 

@@ -144,3 +144,63 @@ Expected result:
 * Authentication, MongoDB user IDs, listings, bookings, reviews, and ratings work together.
 * The app does not mix Firebase IDs, mock IDs, and MongoDB IDs in a way that breaks user-related features.
 * The full booking-to-review-to-rating flow is functional for Milestone 3.
+
+### E2E Test 6: Browse Page with User Guest Preferences
+
+1. Login into this account.
+  ```text
+   Email: han.zhang@utoronto.ca
+   Password: cm123456
+   ```
+2. Go to browse page observe Amy's (gender: female, hostRating: 4, languages: ["English", "French"]) listing.
+3. Go to the user's Guest Preferences in the the settings.
+4. Set Guest Preferences to have gender set to male.
+5. Go back to the browse page and observe Amy's listing is missing.
+6. Set the Guest Preferences back, change a different field and repeat.
+7. Repeat with 'Prefered' weight set for each filter and observe listing that match Amy's listing appear higher.
+
+### E2E Test 7: Browse Page with User Host Preferences
+
+1. Login into this account.
+  ```text
+   Email: han.zhang@utoronto.ca
+   Password: cm123456
+   ```
+2. Observe an account with listings and switch over to that account.
+3. Set Host Preferences to have age 38-40
+4. Observe that listing is missing from the browse page
+5. Set the accounts Host Preferences back, change a different field and repeat.
+6. Repeat with 'Prefered' weight set for each filter and observe the listing appears even if not met.
+
+### E2E Test 8: Search Filter
+
+1. Sign into an account.
+2. Go to browse page
+3. Click "Show Results" with no filters set
+4. Observe results
+5. Click "Show Results" with minumum rating set to 2.5
+6. Observe results 
+7. Click "Show Results" with gender set to male
+8. Observe listings
+9. Clear filters and show result
+10. Observe listings
+11. Set university to University of British Columbia.
+12. Observe listings.
+13. Add Simon Fraser University
+14. Observe listings.
+15. Clear filter and set search with language set to Spanish.
+16. Observe listings
+17. Set min stay days to 21, observe results
+18. Set min stay days to 1, observe results
+19. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
+20. Observe listings.
+21. Repeat with weights set to Preferred and observe ordering.
+
+### E2E Test 9: Booking Requests With Host Preferences
+
+1. Sign into an account that has booking requests.
+2. Set Host Preferences to have age 38-40
+3. Observe requests that don't match preference are noted "... does not meet your required ... preference"
+4. Repeat for each preference.
+5. Repeat with "Preferred" weight, if not met expect "... does not meet your preferred ...".
+6. If everything is met there should be no note releating to preferrences.

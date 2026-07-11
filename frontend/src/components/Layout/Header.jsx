@@ -35,15 +35,18 @@ import {
   Home,
   Search,
   EventNote,
+  AdminPanelSettings,
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
+import { useAdminMode } from '../../context/AdminModeContext';
 import './Header.css';
 import DevUserSwitcher from '../DevUserSwitcher/DevUserSwitcher';
 
 export default function Header() {
   const { currentUser, isAuthenticated, logout } = useAuth();
   const { mode, toggleTheme } = useThemeMode();
+  const { isAdminMode, toggleAdminMode } = useAdminMode();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
@@ -56,6 +59,17 @@ export default function Header() {
   const handleProfileMenu = (e) => setAnchorEl(e.currentTarget);
   const handleCloseMenu = () => setAnchorEl(null);
   const handleDrawerToggle = () => setMobileOpen(!mobileOpen);
+  const handleAdminModeToggle = () => {
+    const nextAdminMode = !isAdminMode;
+
+    toggleAdminMode();
+
+    if (nextAdminMode) {
+      navigate('/admin/reports');
+    } else if (location.pathname.startsWith('/admin')) {
+      navigate('/browse');
+    }
+  };
 
   const navItems = [
     { label: 'Browse', path: '/browse', icon: <Search /> },
@@ -200,6 +214,17 @@ export default function Header() {
             <IconButton onClick={toggleTheme} size="small" sx={{ color: 'text.secondary' }}>
               {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
             </IconButton>
+
+            <Button
+              variant={isAdminMode ? 'contained' : 'outlined'}
+              color={isAdminMode ? 'secondary' : 'inherit'}
+              size="small"
+              startIcon={<AdminPanelSettings />}
+              onClick={handleAdminModeToggle}
+              sx={{ borderRadius: 'var(--radius-full)' }}
+            >
+              {isAdminMode ? 'Admin On' : 'Admin'}
+            </Button>
 
             {/* {!isMobile && <DevUserSwitcher />} */}
 

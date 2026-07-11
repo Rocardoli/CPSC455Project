@@ -11,3 +11,9 @@
   box-shadow: var(--shadow-lg) !important;
   transform: translateY(-2px) !important;
 }
+
+.stay-review-text {
+  color: var(--color-text-primary);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
