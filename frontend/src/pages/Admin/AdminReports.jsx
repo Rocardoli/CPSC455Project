@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Navigate } from 'react-router-dom';
 import {
     Alert,
     Box,
@@ -30,6 +31,7 @@ import {
     updateReportStatus,
 } from '../../api/reportApi';
 import { useAdminMode } from '../../context/AdminModeContext';
+import { useAuth } from '../../context/AuthContext';
 
 function formatDate(value) {
     if (!value) {
@@ -81,12 +83,17 @@ function getStatusColor(status) {
 
 export default function AdminReports() {
     const { isAdminMode } = useAdminMode();
+    const { isAuthenticated, currentUser } = useAuth();
     const [reports, setReports] = useState([]);
     const [statusFilter, setStatusFilter] = useState('');
     const [loading, setLoading] = useState(true);
     const [actionId, setActionId] = useState('');
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
+
+    if (!isAuthenticated || !currentUser) {
+        return <Navigate to="/login" replace />;
+    }
 
     async function loadReports() {
         if (!isAdminMode) {
