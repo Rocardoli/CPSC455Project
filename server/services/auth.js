@@ -247,7 +247,8 @@ async function signUpUser(userData) {
       email: newUser.email,
       firstName: newUser.firstName,
       lastName: newUser.lastName,
-      university: newUser.university
+      university: newUser.university,
+      referralCode: newUser.referralCode,
     }
   };
 }
@@ -282,14 +283,98 @@ async function loginUser(email, password) {
     token,
     user: {
       id: user._id.toString(),
-      email: user.email,
+      _id: user._id.toString(),
+      uid: user._id.toString(),
 
-      firstName: user.firstName || user.firstname || '',
-      lastName: user.lastName || user.lastname || '',
+      email: user.email || '',
 
-      university: user.university,
-      profilePicture: user.profilePicture || ''
+      firstName:
+          user.firstName ||
+          user.firstname ||
+          '',
+
+      lastName:
+          user.lastName ||
+          user.lastname ||
+          '',
+
+      university: user.university || '',
+      profilePicture: user.profilePicture || '',
+      bio: user.bio || '',
+      gender: user.gender || '',
+      dateOfBirth: user.dateOfBirth || '',
+      referralCode: user.referralCode || '',
+
+      languages: Array.isArray(user.languages)
+          ? user.languages
+          : [],
+
+      phoneNumber: user.phoneNumber || '',
+
+      guestRating: Number(user.guestRating ?? 0),
+      guestReviewCount: Number(
+          user.guestReviewCount ??
+          user.guestRatingCount ??
+          0
+      ),
+      guestRatingCount: Number(
+          user.guestRatingCount ??
+          user.guestReviewCount ??
+          0
+      ),
+
+      hostRating: Number(user.hostRating ?? 0),
+      hostReviewCount: Number(
+          user.hostReviewCount ??
+          user.hostRatingCount ??
+          0
+      ),
+      hostRatingCount: Number(
+          user.hostRatingCount ??
+          user.hostReviewCount ??
+          0
+      ),
+
+      verified: user.verified || {
+        email: true,
+        university: true,
+        phone: false
+      },
+
+      referralCode: user.referralCode || '',
+      referredBy: user.referredBy || null,
+      referredUsers: user.referredUsers || [],
+
+      joinedDate:
+          user.joinedDate ||
+          user.joinDate ||
+          new Date(),
+
+      joinDate:
+          user.joinDate ||
+          user.joinedDate ||
+          new Date(),
+
+      lastActive: user.lastActive || new Date(),
+
+      instagram: user.instagram || '',
+      facebook: user.facebook || '',
+      linkedin: user.linkedin || '',
+      whatsapp: user.whatsapp || '',
+
+      privacy: user.privacy || {
+        showInstagram: true,
+        showFacebook: false,
+        showLinkedin: true,
+        showWhatsapp: true,
+        showPhone: false,
+        showEmail: true
+      },
+
+      preferences: user.preferences || {},
+      accountType: user.accountType || 'both'
     }
+
   };
 }
 

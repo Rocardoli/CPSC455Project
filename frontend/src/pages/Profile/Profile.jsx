@@ -130,6 +130,97 @@ async function loadHostListings(databaseUserId, fallbackListings, setHostListing
 }
 
 
+function normalizeProfileUser(profile) {
+  if (!profile) {
+    return null;
+  }
+
+  const userId =
+      profile.id ||
+      profile._id ||
+      profile.uid ||
+      '';
+
+  return {
+    ...profile,
+
+    id: userId.toString(),
+    _id: userId.toString(),
+    uid: userId.toString(),
+
+    firstName:
+        profile.firstName ||
+        profile.firstname ||
+        'User',
+
+    lastName:
+        profile.lastName ||
+        profile.lastname ||
+        '',
+
+    email: profile.email || '',
+    university: profile.university || '',
+    profilePicture: profile.profilePicture || '',
+    bio: profile.bio || '',
+    gender: profile.gender || '',
+
+    languages: Array.isArray(profile.languages)
+        ? profile.languages
+        : [],
+
+    phoneNumber: profile.phoneNumber || '',
+
+    guestRating: Number(profile.guestRating ?? 0),
+
+    guestReviewCount: Number(
+        profile.guestReviewCount ??
+        profile.guestRatingCount ??
+        0
+    ),
+
+    hostRating: Number(profile.hostRating ?? 0),
+
+    hostReviewCount: Number(
+        profile.hostReviewCount ??
+        profile.hostRatingCount ??
+        0
+    ),
+
+    verified: {
+      email: Boolean(profile.email),
+      university: Boolean(profile.university),
+      phone: false,
+      ...(profile.verified || {})
+    },
+
+    joinedDate:
+        profile.joinedDate ||
+        profile.joinDate ||
+        new Date(),
+
+    lastActive:
+        profile.lastActive ||
+        new Date(),
+
+    referralCode: profile.referralCode || '',
+
+    instagram: profile.instagram || '',
+    facebook: profile.facebook || '',
+    linkedin: profile.linkedin || '',
+    whatsapp: profile.whatsapp || '',
+
+    privacy: {
+      showInstagram: true,
+      showFacebook: false,
+      showLinkedin: true,
+      showWhatsapp: true,
+      showPhone: false,
+      showEmail: true,
+      ...(profile.privacy || {})
+    }
+  };
+}
+
 function isGuestReview(review) {
   return review.reviewType === 'host-to-guest';
 }
@@ -144,8 +235,37 @@ export default function Profile() {
   const { currentUser } = useAuth();
 
   const frontendProfileId = getFrontendUserId(id) || id;
-  const user = useMemo(() => getUserById(frontendProfileId), [frontendProfileId]);
-  const isOwnProfile = currentUser?.id === frontendProfileId;
+
+  const currentUserId =
+      currentUser?.id ||
+      currentUser?._id ||
+      currentUser?.uid ||
+      '';
+
+  const mappedDatabaseId =
+      getDatabaseUserId(frontendProfileId) ||
+      id;
+
+  const isOwnProfile =
+      currentUserId === id ||
+      currentUserId === frontendProfileId ||
+      currentUserId === mappedDatabaseId;
+
+  const user = useMemo(function() {
+    // 自己的 Profile 优先使用登录后从 MongoDB 返回的数据
+    if (isOwnProfile && currentUser) {
+      return normalizeProfileUser(currentUser);
+    }
+
+    // 其他旧 mock profiles 继续使用 mockData
+    const mockUser = getUserById(frontendProfileId);
+
+    return normalizeProfileUser(mockUser);
+  }, [
+    isOwnProfile,
+    currentUser,
+    frontendProfileId
+  ]);
 
   // State
   const [mainTab, setMainTab] = useState(0);
@@ -180,7 +300,9 @@ export default function Profile() {
   const [reviewsForUser, setReviewsForUser] = useState([]);
   const [userRatings, setUserRatings] = useState(null);
 
-  const databaseUserId = getDatabaseUserId(frontendProfileId) || id;
+  const databaseUserId = isOwnProfile
+      ? currentUserId
+      : mappedDatabaseId;
 
   useEffect(function() {
     setListings(mockListings);
