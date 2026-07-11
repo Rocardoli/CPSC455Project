@@ -33,6 +33,21 @@ class ReviewService {
         return firstId.toString() === secondId.toString();
     }
 
+    getIdQueryValues(id) {
+        const objectId = this.toObjectId(id);
+        const values = [];
+
+        if (objectId) {
+            values.push(objectId);
+        }
+
+        if (typeof id === "string") {
+            values.push(id);
+        }
+
+        return values;
+    }
+
 
     isValidRating(ratingValue) {
         return Number.isInteger(ratingValue) &&
@@ -174,6 +189,7 @@ class ReviewService {
             reviewType: reviewData.reviewType,
             rating: reviewData.rating,
             text: reviewData.text || "",
+            status: "visible",
             createdAt: new Date()
         };
 
@@ -303,14 +319,17 @@ class ReviewService {
 
 
     async getReviewsForUser(userId) {
-        const userObjectId = this.toObjectId(userId);
+        const userIds = this.getIdQueryValues(userId);
 
-        if (userObjectId === null) {
+        if (userIds.length === 0) {
             return [];
         }
 
         const reviews = await db.collection("reviews")
-            .find({ revieweeId: userObjectId })
+            .find({
+                revieweeId: { $in: userIds },
+                status: { $ne: "hidden" }
+            })
             .sort({ createdAt: -1 })
             .toArray();
 
@@ -319,16 +338,17 @@ class ReviewService {
 
 
     async getReviewsForListing(listingId) {
-        const listingObjectId = this.toObjectId(listingId);
+        const listingIds = this.getIdQueryValues(listingId);
 
-        if (listingObjectId === null) {
+        if (listingIds.length === 0) {
             return [];
         }
 
         const reviews = await db.collection("reviews")
             .find({
-                listingId: listingObjectId,
-                reviewType: "guest-to-host"
+                listingId: { $in: listingIds },
+                reviewType: "guest-to-host",
+                status: { $ne: "hidden" }
             })
             .sort({ createdAt: -1 })
             .toArray();
@@ -351,8 +371,10 @@ class ReviewService {
                 .map(function(id) {
                     return id.toString();
                 })
-        )].map(function(id) {
-            return new ObjectId(id);
+        )].flatMap(function(id) {
+            return ObjectId.isValid(id)
+                ? [new ObjectId(id), id]
+                : [id];
         });
 
         const users = await db.collection("users")
