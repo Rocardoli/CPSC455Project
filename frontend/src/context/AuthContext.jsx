@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useEffect } from 'react';
-import { getCurrentUser, getUserById, users } from '../data/mockData';
-import { signUpUser, loginUser, verifyToken } from '../api/authApi';
+import { createContext, useContext, useState } from 'react';
+import { getUserById, users } from '../data/mockData';
+import { signUpUser, loginUser } from '../api/authApi';
 import { auth } from '../config/firebase';
 import {
   createUserWithEmailAndPassword,
@@ -11,6 +11,34 @@ import {
 
 const AuthContext = createContext();
 
+function normalizeUser(user) {
+  const userId = user.id || user._id || user.uid;
+
+  const firstName =
+      user.firstName ||
+      user.firstname ||
+      '';
+
+  const lastName =
+      user.lastName ||
+      user.lastname ||
+      '';
+
+  return {
+    ...user,
+
+    id: userId,
+    _id: userId,
+    uid: userId,
+
+    firstName,
+    lastName,
+
+    firstname: firstName,
+    lastname: lastName
+  };
+}
+
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth must be used within AuthProvider');
@@ -20,86 +48,87 @@ export const useAuth = () => {
 export function AuthProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(() => {
     const storedUser = localStorage.getItem('couchme-user');
-    return storedUser ? JSON.parse(storedUser) : getCurrentUser();
+
+    if (!storedUser) {
+      return null;
+    }
+
+    try {
+      return normalizeUser(JSON.parse(storedUser));
+    } catch (error) {
+      localStorage.removeItem('couchme-user');
+      localStorage.removeItem('couchme-token');
+      return null;
+    }
   });
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return !!localStorage.getItem('couchme-token');
   });
 
-  // Track Firebase authenticated state
-  useEffect(() => {
-    if (!auth) return;
+  // // Track Firebase authenticated state （debug)
+  // useEffect(() => {
+  //   if (!auth) return;
+  //
+  //   const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
+  //     if (firebaseUser) {
+  //       try {
+  //         const idToken = await firebaseUser.getIdToken();
+  //         localStorage.setItem('couchme-token', idToken);
+  //
+  //         // Get profile from MongoDB via token verification
+  //         const data = await verifyToken(idToken);
+  //         if (data && data.success) {
+  //           localStorage.setItem('couchme-user', JSON.stringify(data.user));
+  //           setCurrentUser(data.user);
+  //           setIsAuthenticated(true);
+  //         }
+  //       } catch (error) {
+  //         console.error("Firebase auth state token verification failed:", error);
+  //       }
+  //     } else {
+  //       // If not authenticated in Firebase and no local fallback session exists
+  //       if (!localStorage.getItem('couchme-user')) {
+  //         setIsAuthenticated(false);
+  //         setCurrentUser(null);
+  //       }
+  //     }
+  //   });
+  //
+  //   return unsubscribe;
+  // }, []);
 
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      if (firebaseUser) {
-        try {
-          const idToken = await firebaseUser.getIdToken();
-          localStorage.setItem('couchme-token', idToken);
+const login = async (email, password) => {
+  try {
+    const data = await loginUser(email, password);
 
-          // Get profile from MongoDB via token verification
-          const data = await verifyToken(idToken);
-          if (data && data.success) {
-            localStorage.setItem('couchme-user', JSON.stringify(data.user));
-            setCurrentUser(data.user);
-            setIsAuthenticated(true);
-          }
-        } catch (error) {
-          console.error("Firebase auth state token verification failed:", error);
-        }
-      } else {
-        // If not authenticated in Firebase and no local fallback session exists
-        if (!localStorage.getItem('couchme-user')) {
-          setIsAuthenticated(false);
-          setCurrentUser(null);
-        }
-      }
-    });
-
-    return unsubscribe;
-  }, []);
-
-  const login = async (email, password) => {
-    try {
-      if (auth) {
-        // Firebase Client Authentication
-        const userCredential = await signInWithEmailAndPassword(auth, email, password);
-        const idToken = await userCredential.user.getIdToken();
-        localStorage.setItem('couchme-token', idToken);
-        
-        const data = await verifyToken(idToken);
-        if (data && data.success) {
-          localStorage.setItem('couchme-user', JSON.stringify(data.user));
-          setCurrentUser(data.user);
-          setIsAuthenticated(true);
-          return { success: true };
-        }
-      }
-      
-      // Fallback local authentication
-      const data = await loginUser(email, password);
-      if (data && data.success) {
-        localStorage.setItem('couchme-token', data.token);
-        localStorage.setItem('couchme-user', JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        setIsAuthenticated(true);
-        return { success: true };
-      }
-      return { success: false, error: 'Invalid credentials' };
-    } catch (error) {
-      console.error("Login failed:", error);
-      
-      // Fallback for static mock users without backend
-      const user = users.find((u) => u.email === email);
-      if (user) {
-        localStorage.setItem('couchme-token', 'mock-token-' + user.id);
-        localStorage.setItem('couchme-user', JSON.stringify(user));
-        setCurrentUser(user);
-        setIsAuthenticated(true);
-        return { success: true };
-      }
-      return { success: false, error: error.message || 'Login failed' };
+    if (!data || !data.success) {
+      return {
+        success: false,
+        error: 'Invalid credentials'
+      };
     }
-  };
+
+    const user = normalizeUser(data.user);
+
+    localStorage.setItem('couchme-token', data.token);
+    localStorage.setItem('couchme-user', JSON.stringify(user));
+
+    setCurrentUser(user);
+    setIsAuthenticated(true);
+
+    return {
+      success: true,
+      user
+    };
+  } catch (error) {
+    console.error("Login failed:", error);
+
+    return {
+      success: false,
+      error: error.message || 'Login failed'
+    };
+  }
+};
 
   const signup = async (userData) => {
     try {

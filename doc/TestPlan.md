@@ -1,146 +1,146 @@
-## Rating System and Referral Cascade
+## End-to-End User Flow Test Plan
 
-### Automated Tests
+### Preconditions
 
-Run the backend tests inside the API container:
+* Start the application using Docker.
+* Import the seeded MongoDB test data.
+* All existing test accounts use the password `cm123456`.
+* Prepare a valid referral code and an existing listing with available dates.
+* Record the initial Host Rating, Guest Rating, and rating counts of the users involved.
 
-```text
-docker compose exec api npm test
-```
+### E2E Test 1: Existing Account Login and MongoDB ID Consistency
 
-The automated tests verify rating validation, ObjectId conversion, average rating calculations, review role mappings, booking reviewer validation, and referral rating calculations.
+1. Open the login page.
+2. Log in with an existing test account:
 
-### Manual Test 1: Admin Rating Update and Referral Cascade
+   ```text
+   Email: han.zhang@utoronto.ca
+   Password: cm123456
+   ```
 
-1. Open `http://localhost:5173/admin/ratings`.
-2. Select **Irwin Wang**.
-3. Select **Host Rating**.
-4. Record Irwin and Han’s displayed Host Ratings.
-5. Change Irwin’s direct Host Rating from `4.6` to `1.0`.
-6. Click **Update Rating**.
-
-Expected result:
-
-* Irwin’s base Host Rating is updated to `1.0`.
-* Irwin’s final Host Rating decreases.
-* Han Zhang’s final Host Rating also decreases because Irwin was referred by Han.
-* Han’s base Host Rating does not change.
-* Neither user’s Host Rating Count changes.
-* The page displays both users in the affected referral chain.
-
-### Manual Test 2: Role Separation
-
-1. Select Irwin Wang.
-2. Change the Guest Rating only.
-3. Click **Update Rating**.
+3. Open the browser Network tab and inspect the login request.
+4. Open Browse, Profile, Bookings, and Listing Detail pages.
+5. Inspect requests that contain the current user ID.
 
 Expected result:
 
-* Guest Ratings may change for Irwin and users above Irwin in the referral chain.
-* Host Ratings remain unchanged.
-* Guest and Host Rating Counts remain unchanged.
+* The login request is sent to `POST /api/auth/login`.
+* Firebase `accounts:signInWithPassword` is not used for existing test account login.
+* The returned user ID is the MongoDB user `_id`.
+* The frontend stores the same MongoDB ID as `id`, `_id`, and `uid`.
+* Browse, Profile, Bookings, Listings, Reviews, and Ratings use the MongoDB ID.
+* User-related pages load without crashing or returning user-not-found errors.
 
-### Manual Test 3: Invalid Admin Rating
+### E2E Test 2: Account Creation to Booking Approval
 
-1. Select a user.
-2. Enter a rating below `1`, above `5`, or leave the role invalid.
-3. Submit the update.
-
-Expected result:
-
-* The backend returns an error.
-* No base rating or final rating is changed.
-
-### Manual Test 4: Frontend and Backend Consistency
-
-1. Use the Admin Ratings page to update Irwin’s Host Rating.
-2. Open `/profile/user-3` and refresh the page.
-3. Open `/profile/user-1` and refresh the page.
-4. Inspect the `GET /api/users/:id/ratings` requests in the browser Network tab.
-
-Expected result:
-
-* The Profile pages display the same rating values returned by the backend API.
-* Han’s displayed Host Rating reflects the referral cascade update.
-
-## Filter Test Plan
-
-### Manual Test 1: Browse Page with User Host Preferences
-
-1. Have user account set to Rex Li (Male, 25 years old, speaks English, guest rating of 4.2).
-2. Go to browse page observe Han's listing.
-3. Switch to Han's profile at the bottom of the user settings.
-4. Set Host Preferences to have age 18-24
-5. Switch back to Rex
-6. Observe Han's listing is missing from the browse page
-7. Set Han's Host Preferences back, change a different field and repeat.
-
-### Manual Test 2: Browse Page with User User Preferences
-
-1. Have user account set to Rex Li.
-2. Go to browse page observe Han's (Female, 26 years old, speaks English, French, and Mandarin, has a host rating of 4.9) listing.
-3. Set Guest Preferences to have age 38-40
-4. Observe Han's listing is missing from the browse page
-5. Set Rex's Guest Preferences back, change a different field and repeat.
-
-### Manual Test 3: Search Filter
-
-1. Have user account set to Rex Li.
-2. Go to browse page
-3. Click "Show Results" with no filters set
-4. Observe results
-5. Click "Show Results" with minumum rating set to 2.5
-6. Observe results 
-7. Click "Show Results" with gender set to male
-8. Observe listings
-9. Clear filters and show result
-10. Observe listings
-11. Set university to University of British Columbia.
-12. Observe listings.
-13. Add Simon Fraser University
-14. Observe listings.
-15. Clear filter and set search with language set to Spanish.
-16. Observe no results.
-17. With English and Frech there are results
-18. Set max stay days to 21, observe results
-19. Set max stay days to 1, observe result
-20. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
-21. Observe Arshvir's listing.
-
-## Lodging Page and Booking Request Test Plan
-
-### Manual Test 1: Database-Backed Lodging Detail Page
-
-1. Start the app with Docker.
-2. Open `http://localhost:5173/listing/db6a56e0e0d1b63c0e451f0a`.
+1. Open the signup page.
+2. Create a new account using:
+   * A unique university email.
+   * A valid referral code.
+   * A valid password.
+3. Complete the signup process.
+4. Confirm that the new user is logged in.
+5. Open the Browse page.
+6. Select an existing listing owned by another user.
+7. Select an available check-in and check-out date.
+8. Enter an optional message.
+9. Click **Request to Book**.
+10. Open the guest Bookings page.
 
 Expected result:
 
-* The page loads without crashing.
-* The title is **Mountain View Studio in Vancouver**.
-* The page displays host information, description, rules, amenities, availability, reviews/ratings, and map location.
-* The data is loaded from the backend/MongoDB listing endpoint, not only from frontend mock data.
+* The new account is created in MongoDB.
+* The authenticated user has a valid ID that matches the MongoDB user record.
+* The selected listing loads correctly.
+* A new booking is created with:
+  * The correct guest ID.
+  * The correct host ID.
+  * The correct listing ID.
+  * A `pending` status.
+* The booking appears in the new user's Bookings page.
 
-### Manual Test 2: Booking Request Submission
-
-1. Open `http://localhost:5173/listing/db6a56e0e0d1b63c0e451f0a`.
-2. Enter a check-in date.
-3. Enter a check-out date.
-4. Type a message to the host.
-5. Click **Request to Book**.
-
-Expected result:
-
-* The request button becomes usable after dates are entered.
-* The frontend sends a booking request to the backend.
-* A success message appears after the request is submitted.
-* The backend stores the request with pending status.
-
-### Manual Test 3: Mock Listing Fallback
-
-1. Open `http://localhost:5173/listing/listing-1`.
+11. Log out of the new account.
+12. Log in as the host who owns the selected listing using password `cm123456`.
+13. Open the host Bookings page.
+14. Locate the new pending request.
+15. Approve the booking.
+16. Log out of the host account.
+17. Log back in as the newly created guest.
+18. Open the Bookings page.
 
 Expected result:
 
-* The original mock listing page still loads.
-* The page does not show a 404 only because the listing is not a MongoDB ObjectId.
+* The host can see the correct pending booking request.
+* The host can approve a booking for their own listing.
+* The booking status changes from `pending` to `approved`.
+* The guest can see the updated approved status.
+* The booking remains connected to the same guest, host, and listing.
+
+### E2E Test 3: Completed Booking and Mutual Reviews
+
+1. Use an approved booking from the previous test.
+2. Mark the booking as completed using the available booking status flow.
+3. If booking completion is not exposed in the frontend, use the booking status API or an existing completed seeded booking.
+4. Record the host's Host Rating and Host Rating Count.
+5. Record the guest's Guest Rating and Guest Rating Count.
+6. Log in as the guest.
+7. Open **Past Stays**.
+8. Leave a rating and review for the host.
+9. Open the listing page and host profile.
+10. Log out and log in as the host.
+11. Open **Past Stays**.
+12. Leave a rating and review for the guest.
+13. Open the guest's profile.
+
+Expected result:
+
+* Reviews can only be created after the booking is completed.
+* The guest can review the host and listing.
+* The host can review the guest.
+* The reviews are connected to the correct booking, listing, reviewer, and reviewee.
+* The `guest-to-host` review changes only the host-related rating.
+* The `host-to-guest` review changes only the guest-related rating.
+* The relevant rating count increases once when a new review is created.
+* Guest reviews appear on the correct listing page.
+* User reviews appear on the correct profile or Past Stays page.
+* The referral rating cascade is recalculated where applicable.
+* Guest and Host Ratings remain separated.
+
+### E2E Test 4: Review Update and Rating Recalculation
+
+1. Log in as a user who already submitted a review.
+2. Open **Past Stays**.
+3. Select **Edit Review**.
+4. Change the rating and review text.
+5. Save the updated review.
+6. Refresh the related profile and listing pages.
+7. Inspect the updated rating and rating count.
+
+Expected result:
+
+* The existing review is updated instead of creating a duplicate review.
+* The updated text and star rating are displayed.
+* The average rating is recalculated.
+* The rating count does not increase when an existing review is edited.
+* If the edited review is `guest-to-host`, the listing rating is also recalculated.
+* The referral rating cascade is recalculated using the updated rating.
+
+### E2E Test 5: Full Core Flow Summary
+
+This test confirms that the main Milestone 3 flow works from authentication to rating updates.
+
+1. Log in or sign up with a MongoDB-backed user account.
+2. Browse listings.
+3. Open a listing detail page.
+4. Submit a booking request.
+5. Log in as the host and approve the booking.
+6. Complete the booking.
+7. Log in as the guest and review the host.
+8. Log in as the host and review the guest.
+9. Confirm listing reviews, profile ratings, and referral ratings.
+
+Expected result:
+
+* Authentication, MongoDB user IDs, listings, bookings, reviews, and ratings work together.
+* The app does not mix Firebase IDs, mock IDs, and MongoDB IDs in a way that breaks user-related features.
+* The full booking-to-review-to-rating flow is functional for Milestone 3.

@@ -170,49 +170,51 @@ export default function Landing() {
             Couchsurf With People <span className="hero-title-accent">You Will Know</span>
           </h1>
 
-          {/* Search Bar */}
-          <div className="hero-search-bar" id="hero-search-bar">
-            <div className="search-field">
-              <span className="search-field-label">Location</span>
-              <input
-                id="search-location"
-                type="text"
-                placeholder="Where are you going?"
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-              />
-            </div>
-
-            <div className="search-divider" />
-
-            <div className="search-field">
-              <span className="search-field-label">Check in</span>
-              <input
-                id="search-checkin"
-                type="date"
-                placeholder="Add date"
-                value={checkIn}
-                onChange={(e) => setCheckIn(e.target.value)}
-              />
-            </div>
-
-            <div className="search-divider" />
-
-            <div className="search-field">
-              <span className="search-field-label">Check out</span>
-              <input
-                id="search-checkout"
-                type="date"
-                placeholder="Add date"
-                value={checkOut}
-                onChange={(e) => setCheckOut(e.target.value)}
-              />
-            </div>
-
-            <button className="search-btn" id="hero-search-btn" onClick={handleSearch}>
-              <SearchIcon sx={{ fontSize: 20 }} />
-              Explore Stays
-            </button>
+          {/* Call to Actions for Auth */}
+          <div className="hero-ctas" style={{ marginTop: '2rem', display: 'flex', justifyContent: 'center' }}>
+            <Button
+              variant="contained"
+              size="large"
+              onClick={() => navigate('/signup')}
+              sx={{
+                background: 'linear-gradient(135deg, #FF6F61 0%, #E35D5B 100%)',
+                color: 'white',
+                fontWeight: 'bold',
+                px: 4,
+                py: 1.5,
+                borderRadius: '30px',
+                boxShadow: '0 4px 15px rgba(255, 111, 97, 0.4)',
+                '&:hover': {
+                  background: 'linear-gradient(135deg, #E35D5B 0%, #C24D4B 100%)',
+                  transform: 'translateY(-2px)',
+                },
+                transition: 'all 0.2s ease',
+              }}
+            >
+              Get Started
+            </Button>
+            <Button
+              variant="outlined"
+              size="large"
+              onClick={() => navigate('/login')}
+              sx={{
+                borderColor: '#FF6F61',
+                color: '#FF6F61',
+                fontWeight: 'bold',
+                px: 4,
+                py: 1.5,
+                borderRadius: '30px',
+                ml: 2,
+                '&:hover': {
+                  borderColor: '#E35D5B',
+                  background: 'rgba(255, 111, 97, 0.08)',
+                  transform: 'translateY(-2px)',
+                },
+                transition: 'all 0.2s ease',
+              }}
+            >
+              Log In
+            </Button>
           </div>
         </div>
 
@@ -379,155 +381,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ========== FEATURED LISTINGS ========== */}
-      <section
-        className="landing-section landing-section-dark"
-        id="featured-listings-section"
-        ref={featuredRef}
-        style={{
-          opacity: featuredInView ? 1 : 0,
-          transform: featuredInView ? 'translateY(0)' : 'translateY(30px)',
-          transition: 'opacity 0.7s ease-out, transform 0.7s ease-out',
-        }}
-      >
-        <div className="container">
-          <div className="section-header">
-            <p className="section-overline">Featured Stays</p>
-            <h2 className="section-title">Popular Couches Near You</h2>
-            <p className="section-description">
-              Hand-picked listings from top-rated student hosts.
-            </p>
-          </div>
-
-          <div className="featured-listings-grid">
-            {featuredListings.map((listing, index) => {
-              const host = getUserById(listing.hostId);
-              return (
-                <Link
-                  key={listing.id}
-                  to={`/listing/${listing.id}`}
-                  className="listing-card-link"
-                  id={`featured-listing-${listing.id}`}
-                  style={{
-                    animationDelay: `${index * 0.1}s`,
-                  }}
-                >
-                  <Card
-                    className="listing-card"
-                    elevation={0}
-                    sx={{
-                      background: 'var(--color-surface)',
-                      border: '1px solid var(--color-border-light)',
-                      boxShadow: 'var(--shadow-card)',
-                      borderRadius: 'var(--radius-md)',
-                    }}
-                  >
-                    {/* Image */}
-                    <div className="listing-card-image-wrapper">
-                      <img
-                        className="listing-card-image"
-                        src={listing.images[0]}
-                        alt={listing.title}
-                        loading="lazy"
-                      />
-                      <div className="listing-card-rating-badge">
-                        <StarIcon sx={{ fontSize: 14, color: '#FFD700' }} />
-                        {listing.rating}
-                      </div>
-                    </div>
-
-                    {/* Body */}
-                    <CardContent className="listing-card-body" sx={{ p: '16px !important' }}>
-                      <h3 className="listing-card-title">{listing.title}</h3>
-                      <p className="listing-card-city">
-                        <LocationOnIcon
-                          sx={{
-                            fontSize: 14,
-                            verticalAlign: 'text-bottom',
-                            mr: 0.3,
-                            color: 'var(--color-text-tertiary)',
-                          }}
-                        />
-                        {listing.location.city}, {listing.location.province}
-                      </p>
-
-                      {/* Host */}
-                      {host && (
-                        <div className="listing-card-host">
-                          <Avatar
-                            src={host.profilePicture}
-                            alt={host.firstName}
-                            sx={{ width: 28, height: 28 }}
-                          />
-                          <span className="listing-card-host-name">
-                            {host.firstName} {host.lastName[0]}.
-                          </span>
-                          <Rating
-                            value={host.hostRating}
-                            precision={0.1}
-                            size="small"
-                            readOnly
-                            sx={{ ml: 'auto' }}
-                          />
-                        </div>
-                      )}
-
-                      {/* Tags */}
-                      <div className="listing-card-tags">
-                        {listing.tags.slice(0, 3).map((tag) => (
-                          <Chip
-                            key={tag}
-                            label={tag}
-                            size="small"
-                            sx={{
-                              fontSize: '0.7rem',
-                              height: 24,
-                              fontWeight: 500,
-                              background: 'var(--color-bg-tertiary)',
-                              color: 'var(--color-text-secondary)',
-                              border: 'none',
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-
-          <Box sx={{ textAlign: 'center', mt: 5 }}>
-            <Button
-              id="view-all-listings-btn"
-              component={Link}
-              to="/browse"
-              variant="outlined"
-              endIcon={<ArrowForwardIcon />}
-              sx={{
-                borderRadius: 'var(--radius-sm)',
-                borderColor: 'var(--color-primary)',
-                color: 'var(--color-primary)',
-                fontWeight: 600,
-                px: 4,
-                py: 1.2,
-                textTransform: 'none',
-                fontSize: '0.95rem',
-                '&:hover': {
-                  borderColor: 'var(--color-primary-dark)',
-                  background: 'rgba(255, 56, 92, 0.06)',
-                },
-              }}
-            >
-              View All Listings
-            </Button>
-          </Box>
-        </div>
-      </section>
-
-
-
-
 
       {/* ========== BOTTOM CTA ========== */}
       <section className="landing-cta-section" id="cta-section">
@@ -563,7 +416,7 @@ export default function Landing() {
             >
               Get Started Free
             </Button>
-            <Button
+            {/* <Button
               id="cta-browse-btn"
               component={Link}
               to="/browse"
@@ -586,7 +439,7 @@ export default function Landing() {
               }}
             >
               Browse Listings
-            </Button>
+            </Button> */}
           </Box>
         </div>
       </section>

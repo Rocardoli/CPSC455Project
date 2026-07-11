@@ -10,6 +10,13 @@ describe("Auth Service Tests", function() {
       assert.equal(result.university.toLowerCase().includes("toronto"), true);
     });
 
+    it("should verify valid student subdomains", async function() {
+      // Use UBC students subdomain
+      const result = await authService.verifyEmailDomain("test@students.ubc.ca");
+      assert.equal(result.isValid, true);
+      assert.equal(result.university.toLowerCase().includes("british columbia"), true);
+    });
+
     it("should reject non-university email domains", async function() {
       // Use general email domain
       const result = await authService.verifyEmailDomain("test@gmail.com");

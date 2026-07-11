@@ -15,6 +15,8 @@ import {
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useAuth } from '../../context/AuthContext';
+import { createListing } from '../../api/listingApi';
+import { getDatabaseUserId } from '../../api/ratingIdMap';
 import './CreateListing.css';
 
 // Fix leaflet icons
@@ -25,7 +27,10 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-const STEPS = ['Basics', 'Photos', 'Location', 'Availability', 'Amenities', 'Preferences', 'Review'];
+// NOTE: Removed Preferences Page, may be worth adding back later
+// const STEPS = ['Basics', 'Photos', 'Location', 'Availability', 'Amenities', 'Preferences', 'Review'];
+const STEPS = ['Basics', 'Photos', 'Location', 'Availability', 'Amenities', 'Review'];
+
 const AMENITIES_LIST = ['WiFi', 'Kitchen access', 'Laundry', 'Study desk', 'Heating', 'Air conditioning', 'Parking', 'Balcony', 'Private bathroom', 'TV', 'Coffee machine', 'Bike storage', 'Gaming setup', 'Gym access'];
 const TAGS_LIST = ['Host Attending Hackathon', 'Host Attending Internship', 'Host Attending Exchange'];
 const LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese'];
@@ -44,6 +49,9 @@ export default function CreateListing() {
   const { currentUser } = useAuth();
   const [activeStep, setActiveStep] = useState(0);
   const [successDialog, setSuccessDialog] = useState(false);
+  const [createdListingId, setCreatedListingId] = useState('');
+  const [publishError, setPublishError] = useState('');
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const [form, setForm] = useState({
     title: '', description: '', rules: [''],
@@ -58,10 +66,64 @@ export default function CreateListing() {
 
   const updateForm = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
 
+  const buildListingPayload = () => {
+    const hostId = getDatabaseUserId(currentUser?.id) || currentUser?.id;
+
+    return {
+      hostId,
+      title: form.title,
+      description: form.description,
+      rules: form.rules,
+      images: form.images,
+      location: {
+        city: form.city,
+        province: form.province,
+        country: form.country,
+        lat: form.lat,
+        lng: form.lng,
+        privacyRadius: form.privacyRadius,
+      },
+      availability: form.dateRanges,
+      amenities: form.amenities,
+      tags: form.tags,
+      maxGuests: 1,
+      preferences: {
+        host: {
+          genderPreference: form.genderPref,
+          ageRange: form.ageRange,
+          minRating: form.minRating,
+          languages: form.languages.length > 0 ? form.languages : LANGUAGES,
+          importance: form.importance,
+        },
+      },
+    };
+  };
+
+  const publishListing = async () => {
+    setPublishError('');
+    setIsPublishing(true);
+
+    try {
+      const result = await createListing(buildListingPayload());
+      const listingId = result.listing?.frontendId || result.listing?._id;
+
+      setCreatedListingId(listingId || '');
+      setSuccessDialog(true);
+    } catch (error) {
+      setPublishError(
+        error.response?.data?.message ||
+        'Listing could not be published. Please check the required fields and try again.'
+      );
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const handleNext = () => {
     if (activeStep === STEPS.length - 1) {
-      setSuccessDialog(true);
+      publishListing();
     } else {
+      setPublishError('');
       setActiveStep(prev => prev + 1);
     }
   };
@@ -194,50 +256,51 @@ export default function CreateListing() {
           </Box></Fade>
         );
 
-      case 5: // Guest Preferences
-        return (
-          <Fade in timeout={400}><Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <Typography variant="h5" fontWeight={700}>Guest Preferences</Typography>
-            <Alert severity="info">Required filters will hide your listing from non-matching guests. Preferred filters will lower their match score.</Alert>
+      // NOTE: Removed Preferences Page, may be worth adding back later
+      // case 5: // Guest Preferences
+      //   return (
+      //     <Fade in timeout={400}><Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      //       <Typography variant="h5" fontWeight={700}>Guest Preferences</Typography>
+      //       <Alert severity="info">Required filters will hide your listing from non-matching guests. Preferred filters will lower their match score.</Alert>
 
-            {[
-              { key: 'gender', label: 'Gender Preference', content: (
-                <RadioGroup row value={form.genderPref} onChange={e => updateForm('genderPref', e.target.value)}>
-                  {['Any', 'Male', 'Female'].map(g => <FormControlLabel key={g} value={g} control={<Radio />} label={g} />)}
-                </RadioGroup>
-              )},
-              { key: 'age', label: 'Age Range', content: (
-                <Slider value={form.ageRange} onChange={(e, v) => updateForm('ageRange', v)} min={18} max={40} valueLabelDisplay="auto" marks={[{ value: 18, label: '18' }, { value: 30, label: '30' }, { value: 40, label: '40' }]} />
-              )},
-              { key: 'rating', label: 'Minimum Guest Rating', content: (
-                <Slider value={form.minRating} onChange={(e, v) => updateForm('minRating', v)} min={1} max={5} step={0.5} valueLabelDisplay="auto" marks={[{ value: 1, label: '1' }, { value: 3, label: '3' }, { value: 5, label: '5' }]} />
-              )},
-              { key: 'language', label: 'Required Languages', content: (
-                <FormControl fullWidth>
-                  <InputLabel>Languages</InputLabel>
-                  <Select multiple value={form.languages} onChange={e => updateForm('languages', e.target.value)} input={<OutlinedInput label="Languages" />} renderValue={sel => <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{sel.map(v => <Chip key={v} label={v} size="small" />)}</Box>}>
-                    {LANGUAGES.map(l => <MenuItem key={l} value={l}>{l}</MenuItem>)}
-                  </Select>
-                </FormControl>
-              )},
-            ].map(({ key, label, content }) => (
-              <Box key={key}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                  <Typography variant="subtitle2" fontWeight={600}>{label}</Typography>
-                  <ToggleButtonGroup size="small" exclusive value={form.importance[key]} onChange={(e, v) => v && updateForm('importance', { ...form.importance, [key]: v })}>
-                    <ToggleButton value="required"><Typography variant="caption">Required</Typography></ToggleButton>
-                    <ToggleButton value="preferred"><Typography variant="caption">Preferred</Typography></ToggleButton>
-                    <ToggleButton value="flexible"><Typography variant="caption">Flexible</Typography></ToggleButton>
-                  </ToggleButtonGroup>
-                </Box>
-                {content}
-                <Divider sx={{ mt: 2 }} />
-              </Box>
-            ))}
-          </Box></Fade>
-        );
+      //       {[
+      //         { key: 'gender', label: 'Gender Preference', content: (
+      //           <RadioGroup row value={form.genderPref} onChange={e => updateForm('genderPref', e.target.value)}>
+      //             {['Any', 'Male', 'Female'].map(g => <FormControlLabel key={g} value={g} control={<Radio />} label={g} />)}
+      //           </RadioGroup>
+      //         )},
+      //         { key: 'age', label: 'Age Range', content: (
+      //           <Slider value={form.ageRange} onChange={(e, v) => updateForm('ageRange', v)} min={18} max={40} valueLabelDisplay="auto" marks={[{ value: 18, label: '18' }, { value: 30, label: '30' }, { value: 40, label: '40' }]} />
+      //         )},
+      //         { key: 'rating', label: 'Minimum Guest Rating', content: (
+      //           <Slider value={form.minRating} onChange={(e, v) => updateForm('minRating', v)} min={1} max={5} step={0.5} valueLabelDisplay="auto" marks={[{ value: 1, label: '1' }, { value: 3, label: '3' }, { value: 5, label: '5' }]} />
+      //         )},
+      //         { key: 'language', label: 'Required Languages', content: (
+      //           <FormControl fullWidth>
+      //             <InputLabel>Languages</InputLabel>
+      //             <Select multiple value={form.languages} onChange={e => updateForm('languages', e.target.value)} input={<OutlinedInput label="Languages" />} renderValue={sel => <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{sel.map(v => <Chip key={v} label={v} size="small" />)}</Box>}>
+      //               {LANGUAGES.map(l => <MenuItem key={l} value={l}>{l}</MenuItem>)}
+      //             </Select>
+      //           </FormControl>
+      //         )},
+      //       ].map(({ key, label, content }) => (
+      //         <Box key={key}>
+      //           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+      //             <Typography variant="subtitle2" fontWeight={600}>{label}</Typography>
+      //             <ToggleButtonGroup size="small" exclusive value={form.importance[key]} onChange={(e, v) => v && updateForm('importance', { ...form.importance, [key]: v })}>
+      //               <ToggleButton value="required"><Typography variant="caption">Required</Typography></ToggleButton>
+      //               <ToggleButton value="preferred"><Typography variant="caption">Preferred</Typography></ToggleButton>
+      //               <ToggleButton value="flexible"><Typography variant="caption">Flexible</Typography></ToggleButton>
+      //             </ToggleButtonGroup>
+      //           </Box>
+      //           {content}
+      //           <Divider sx={{ mt: 2 }} />
+      //         </Box>
+      //       ))}
+      //     </Box></Fade>
+      //   );
 
-      case 6: // Review
+      case 5: // Review
         return (
           <Fade in timeout={400}><Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Typography variant="h5" fontWeight={700}>Review Your Listing</Typography>
@@ -296,13 +359,18 @@ export default function CreateListing() {
       </Stepper>
 
       <Card sx={{ p: { xs: 2, md: 4 }, borderRadius: 4, minHeight: 400 }}>
+        {publishError && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {publishError}
+          </Alert>
+        )}
         {renderStep()}
       </Card>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
         <Button onClick={handleBack} disabled={activeStep === 0} startIcon={<ArrowBack />} sx={{ visibility: activeStep === 0 ? 'hidden' : 'visible' }}>Back</Button>
-        <Button id="cl-next-btn" variant="contained" onClick={handleNext} endIcon={activeStep < STEPS.length - 1 ? <ArrowForward /> : <Publish />} size="large">
-          {activeStep === STEPS.length - 1 ? 'Publish Listing' : 'Next'}
+        <Button id="cl-next-btn" variant="contained" onClick={handleNext} disabled={isPublishing} endIcon={activeStep < STEPS.length - 1 ? <ArrowForward /> : <Publish />} size="large">
+          {activeStep === STEPS.length - 1 ? (isPublishing ? 'Publishing...' : 'Publish Listing') : 'Next'}
         </Button>
       </Box>
 
@@ -314,6 +382,9 @@ export default function CreateListing() {
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center', pb: 3, gap: 2 }}>
           <Button variant="outlined" onClick={() => navigate('/browse')}>Browse Listings</Button>
+          {createdListingId && (
+            <Button variant="outlined" onClick={() => navigate(`/listing/${createdListingId}`)}>View Listing</Button>
+          )}
           <Button variant="contained" onClick={() => navigate(`/profile/${currentUser?.id}`)}>View My Profile</Button>
         </DialogActions>
       </Dialog>
