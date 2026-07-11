@@ -15,6 +15,8 @@ import {
 import { MapContainer, TileLayer, Marker, Circle, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useAuth } from '../../context/AuthContext';
+import { createListing } from '../../api/listingApi';
+import { getDatabaseUserId } from '../../api/ratingIdMap';
 import './CreateListing.css';
 
 // Fix leaflet icons
@@ -47,6 +49,9 @@ export default function CreateListing() {
   const { currentUser } = useAuth();
   const [activeStep, setActiveStep] = useState(0);
   const [successDialog, setSuccessDialog] = useState(false);
+  const [createdListingId, setCreatedListingId] = useState('');
+  const [publishError, setPublishError] = useState('');
+  const [isPublishing, setIsPublishing] = useState(false);
 
   const [form, setForm] = useState({
     title: '', description: '', rules: [''],
@@ -61,10 +66,64 @@ export default function CreateListing() {
 
   const updateForm = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
 
+  const buildListingPayload = () => {
+    const hostId = getDatabaseUserId(currentUser?.id) || currentUser?.id;
+
+    return {
+      hostId,
+      title: form.title,
+      description: form.description,
+      rules: form.rules,
+      images: form.images,
+      location: {
+        city: form.city,
+        province: form.province,
+        country: form.country,
+        lat: form.lat,
+        lng: form.lng,
+        privacyRadius: form.privacyRadius,
+      },
+      availability: form.dateRanges,
+      amenities: form.amenities,
+      tags: form.tags,
+      maxGuests: 1,
+      preferences: {
+        host: {
+          genderPreference: form.genderPref,
+          ageRange: form.ageRange,
+          minRating: form.minRating,
+          languages: form.languages.length > 0 ? form.languages : LANGUAGES,
+          importance: form.importance,
+        },
+      },
+    };
+  };
+
+  const publishListing = async () => {
+    setPublishError('');
+    setIsPublishing(true);
+
+    try {
+      const result = await createListing(buildListingPayload());
+      const listingId = result.listing?.frontendId || result.listing?._id;
+
+      setCreatedListingId(listingId || '');
+      setSuccessDialog(true);
+    } catch (error) {
+      setPublishError(
+        error.response?.data?.message ||
+        'Listing could not be published. Please check the required fields and try again.'
+      );
+    } finally {
+      setIsPublishing(false);
+    }
+  };
+
   const handleNext = () => {
     if (activeStep === STEPS.length - 1) {
-      setSuccessDialog(true);
+      publishListing();
     } else {
+      setPublishError('');
       setActiveStep(prev => prev + 1);
     }
   };
@@ -300,13 +359,18 @@ export default function CreateListing() {
       </Stepper>
 
       <Card sx={{ p: { xs: 2, md: 4 }, borderRadius: 4, minHeight: 400 }}>
+        {publishError && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {publishError}
+          </Alert>
+        )}
         {renderStep()}
       </Card>
 
       <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 3 }}>
         <Button onClick={handleBack} disabled={activeStep === 0} startIcon={<ArrowBack />} sx={{ visibility: activeStep === 0 ? 'hidden' : 'visible' }}>Back</Button>
-        <Button id="cl-next-btn" variant="contained" onClick={handleNext} endIcon={activeStep < STEPS.length - 1 ? <ArrowForward /> : <Publish />} size="large">
-          {activeStep === STEPS.length - 1 ? 'Publish Listing' : 'Next'}
+        <Button id="cl-next-btn" variant="contained" onClick={handleNext} disabled={isPublishing} endIcon={activeStep < STEPS.length - 1 ? <ArrowForward /> : <Publish />} size="large">
+          {activeStep === STEPS.length - 1 ? (isPublishing ? 'Publishing...' : 'Publish Listing') : 'Next'}
         </Button>
       </Box>
 
@@ -318,6 +382,9 @@ export default function CreateListing() {
         </DialogContent>
         <DialogActions sx={{ justifyContent: 'center', pb: 3, gap: 2 }}>
           <Button variant="outlined" onClick={() => navigate('/browse')}>Browse Listings</Button>
+          {createdListingId && (
+            <Button variant="outlined" onClick={() => navigate(`/listing/${createdListingId}`)}>View Listing</Button>
+          )}
           <Button variant="contained" onClick={() => navigate(`/profile/${currentUser?.id}`)}>View My Profile</Button>
         </DialogActions>
       </Dialog>

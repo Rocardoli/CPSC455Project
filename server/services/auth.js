@@ -1,0 +1,264 @@
+const { ObjectId } = require("mongodb");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { db } = require("../config/db");
+const ratingService = require("./rating");
+
+const JWT_SECRET = process.env.JWT_SECRET || "couchme_secret_key_123_temp";
+
+// Generate a random unique referral code (8-character alphanumeric)
+function generateRandomReferralCode() {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let result = "";
+  for (let i = 0; i < 8; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
+// 1. Verify university email domain via Hipolabs free API
+async function verifyEmailDomain(email) {
+  if (!email || !email.includes("@")) {
+    return { isValid: false, message: "Invalid email address format" };
+  }
+
+  const domain = email.split("@")[1].toLowerCase();
+  const parts = domain.split(".");
+
+  try {
+    // Try checking progressively shorter parent domains (e.g. students.ubc.ca -> ubc.ca)
+    // as long as the remaining domain has at least 2 parts (e.g. we do not query just 'ca' or 'edu')
+    for (let i = 0; i <= parts.length - 2; i++) {
+      const queryDomain = parts.slice(i).join(".");
+      const url = `http://universities.hipolabs.com/search?domain=${queryDomain}`;
+      
+      const response = await fetch(url);
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data) && data.length > 0) {
+          const universityName = data[0].name;
+          return { isValid: true, university: universityName };
+        }
+      }
+    }
+
+    return { isValid: false, message: "Email domain is not associated with a registered university" };
+  } catch (error) {
+    console.error("Email domain validation failed:", error);
+    // Fail-safe default fallback: check for standard .edu or .ca domain matches if API is temporarily down
+    if (domain.endsWith(".edu") || domain.endsWith(".ca") || domain.includes(".edu.")) {
+      // Inferred name should be from the base university domain name (e.g. students.ubc.ca -> UBC)
+      const baseUniversityPart = parts[parts.length - 2] || parts[0];
+      let inferredName = baseUniversityPart.toUpperCase() + " University";
+      return { isValid: true, university: inferredName };
+    }
+    return { isValid: false, message: "Validation service error. Domain could not be verified." };
+  }
+}
+
+// 2. Verify referral code exists and has been used less than 5 times
+async function verifyReferralCode(code) {
+  if (!code) {
+    return { isValid: false, message: "Referral code is required" };
+  }
+
+  const uppercaseCode = code.toUpperCase();
+  const referrer = await db.collection("users").findOne({ referralCode: uppercaseCode });
+
+  if (!referrer) {
+    return { isValid: false, message: "Invalid referral code" };
+  }
+
+  const usesCount = referrer.referralCodeUses || 0;
+  if (usesCount >= 5) {
+    return { isValid: false, message: "This referral code has expired (reached maximum of 5 uses)" };
+  }
+
+  return {
+    isValid: true,
+    referrerId: referrer._id,
+    referrerName: `${referrer.firstName || ""} ${referrer.lastName || ""}`.trim(),
+    university: referrer.university,
+    profilePicture: referrer.profilePicture,
+    guestRating: referrer.guestRating || 5.0,
+    hostRating: referrer.hostRating || 5.0
+  };
+}
+
+// 3. Register/Sign Up a new user
+async function signUpUser(userData) {
+  const {
+    uid,
+    email,
+    password,
+    firstName,
+    lastName,
+    referralCode,
+    bio,
+    gender,
+    dateOfBirth,
+    languages,
+    profilePicture,
+  } = userData;
+
+  // Validation
+  if (!email || (!password && !uid) || !firstName || !lastName || !referralCode) {
+    throw new Error("Missing required signup fields");
+  }
+
+  // 1. Verify email domain
+  const emailCheck = await verifyEmailDomain(email);
+  if (!emailCheck.isValid) {
+    throw new Error(emailCheck.message);
+  }
+
+  // 2. Verify referral code
+  const referralCheck = await verifyReferralCode(referralCode);
+  if (!referralCheck.isValid) {
+    throw new Error(referralCheck.message);
+  }
+
+  // Check if email already exists
+  const existingUser = await db.collection("users").findOne({ email: email.toLowerCase() });
+  if (existingUser) {
+    throw new Error("Email address is already registered");
+  }
+
+  // 3. Hash password (if provided)
+  const hashedPassword = password ? await bcrypt.hash(password, 10) : "";
+
+  // 4. Generate unique referral code
+  let newReferralCode;
+  let codeExists = true;
+  while (codeExists) {
+    newReferralCode = generateRandomReferralCode();
+    const existingCode = await db.collection("users").findOne({ referralCode: newReferralCode });
+    if (!existingCode) {
+      codeExists = false;
+    }
+  }
+
+  const newUserObjectId = uid || new ObjectId().toString();
+
+  // Create user object
+  const newUser = {
+    _id: newUserObjectId,
+    firstName,
+    lastName,
+    firstname: firstName,
+    lastname: lastName,
+    email: email.toLowerCase(),
+    password: hashedPassword,
+    university: emailCheck.university,
+    profilePicture: profilePicture || "",
+    bio: bio || "",
+    gender: gender || "",
+    dateOfBirth: dateOfBirth || "",
+    languages: languages || [],
+    phoneNumber: userData.phoneNumber || "",
+    guestRating: 5.0,
+    guestReviewCount: 0,
+    guestRatingCount: 0,
+    baseGuestRating: 5.0,
+    hostRating: 5.0,
+    hostReviewCount: 0,
+    hostRatingCount: 0,
+    baseHostRating: 5.0,
+    verified: { email: true, university: true, phone: true },
+    referralCode: newReferralCode,
+    referralCodeUses: 0,
+    referredBy: referralCheck.referrerId,
+    referredUsers: [],
+    joinedDate: new Date(),
+    joinDate: new Date(),
+    lastActive: new Date(),
+    instagram: userData.instagram || `${firstName.toLowerCase()}_couch`,
+    facebook: userData.facebook || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`,
+    linkedin: userData.linkedin || `${firstName.toLowerCase()}-${lastName.toLowerCase()}`,
+    whatsapp: userData.whatsapp || "",
+    privacy: {
+      showInstagram: true,
+      showFacebook: false,
+      showLinkedin: true,
+      showWhatsapp: true,
+      showPhone: false,
+      showEmail: true
+    },
+    accountType: "both"
+  };
+
+  // Insert user
+  await db.collection("users").insertOne(newUser);
+
+  // Update referrer (increment uses, push referred user ID, recalculate chain)
+  await db.collection("users").updateOne(
+    { _id: referralCheck.referrerId },
+    {
+      $inc: { referralCodeUses: 1 },
+      $push: { referredUsers: newUserObjectId }
+    }
+  );
+
+  // Propagate ratings update since referrer has a new referred user (influences ratings weighted by 0.5)
+  await ratingService.recalculateReferralChain(referralCheck.referrerId);
+
+  // Generate JWT token
+  const token = jwt.sign({ userId: newUserObjectId.toString() }, JWT_SECRET, { expiresIn: "7d" });
+
+  return {
+    success: true,
+    token,
+    user: {
+      id: newUserObjectId.toString(),
+      email: newUser.email,
+      firstName: newUser.firstName,
+      lastName: newUser.lastName,
+      university: newUser.university
+    }
+  };
+}
+
+// 4. Authenticate User Login
+async function loginUser(email, password) {
+  if (!email || !password) {
+    throw new Error("Email and password are required");
+  }
+
+  const user = await db.collection("users").findOne({ email: email.toLowerCase() });
+  if (!user) {
+    throw new Error("Invalid credentials");
+  }
+
+  // Support plain text login for mock users, but check hashed first
+  let isPasswordValid = false;
+  if (user.password.startsWith("$2")) {
+    isPasswordValid = await bcrypt.compare(password, user.password);
+  } else {
+    isPasswordValid = (password === user.password); // Fallback for old seeded mock accounts
+  }
+
+  if (!isPasswordValid) {
+    throw new Error("Invalid credentials");
+  }
+
+  const token = jwt.sign({ userId: user._id.toString() }, JWT_SECRET, { expiresIn: "7d" });
+
+  return {
+    success: true,
+    token,
+    user: {
+      id: user._id.toString(),
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      university: user.university
+    }
+  };
+}
+
+module.exports = {
+  verifyEmailDomain,
+  verifyReferralCode,
+  signUpUser,
+  loginUser
+};

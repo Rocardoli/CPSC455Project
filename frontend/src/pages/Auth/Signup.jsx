@@ -1,17 +1,17 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
   Box, Typography, TextField, Button, Stepper, Step, StepLabel,
   Avatar, Chip, Paper, InputAdornment, IconButton, Select,
-  MenuItem, FormControl, InputLabel, OutlinedInput, FormHelperText,
-  Alert, Fade, Slide,
+  MenuItem, FormControl, InputLabel, OutlinedInput,
+  Alert, Fade, CircularProgress,
 } from '@mui/material';
 import {
   Visibility, VisibilityOff, CheckCircle, Error as ErrorIcon,
-  ArrowBack, ArrowForward, CloudUpload, ContentCopy,
+  ArrowBack, ArrowForward, CloudUpload,
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
-import { users } from '../../data/mockData';
+import { verifyEmailDomain, verifyReferralCode } from '../../api/authApi';
 import './Signup.css';
 
 const steps = ['Account', 'Referral', 'Verify Email', 'Profile Setup'];
@@ -24,6 +24,9 @@ export default function Signup() {
   const [activeStep, setActiveStep] = useState(0);
   const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [referrerDetails, setReferrerDetails] = useState(null);
+  const [verifiedUniversity, setVerifiedUniversity] = useState('');
 
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', password: '', confirmPassword: '',
@@ -32,45 +35,119 @@ export default function Signup() {
     profilePicture: '',
   });
 
-  const validReferralCodes = users.map(u => u.referralCode);
-  const referrer = users.find(u => u.referralCode === form.referralCode.toUpperCase());
-
   const isEduEmail = (email) => /\.(edu|ca|ac\.\w+)$/i.test(email);
+
+  // Validate referral code reactively as they type (with debounce)
+  useEffect(() => {
+    const checkReferral = async () => {
+      const code = form.referralCode.trim();
+      if (code.length >= 6) {
+        try {
+          const res = await verifyReferralCode(code);
+          if (res.success) {
+            setReferrerDetails(res);
+            setErrors((prev) => ({ ...prev, referralCode: '' }));
+          } else {
+            setReferrerDetails(null);
+          }
+        } catch (err) {
+          setReferrerDetails(null);
+        }
+      } else {
+        setReferrerDetails(null);
+      }
+    };
+
+    const timer = setTimeout(checkReferral, 400);
+    return () => clearTimeout(timer);
+  }, [form.referralCode]);
 
   const handleChange = (field) => (e) => {
     setForm({ ...form, [field]: e.target.value });
     if (errors[field]) setErrors({ ...errors, [field]: '' });
   };
 
-  const validateStep = () => {
+  const validateLocalStep = () => {
     const newErrors = {};
     if (activeStep === 0) {
       if (!form.firstName.trim()) newErrors.firstName = 'First name required';
       if (!form.lastName.trim()) newErrors.lastName = 'Last name required';
       if (!form.email.trim()) newErrors.email = 'Email required';
-      else if (!isEduEmail(form.email)) newErrors.email = 'Must be a university email (.edu, .ca, etc.)';
+      else if (!isEduEmail(form.email)) newErrors.email = 'Must end with university domain (.edu, .ca, etc.)';
       if (!form.password) newErrors.password = 'Password required';
       else if (form.password.length < 8) newErrors.password = 'At least 8 characters';
       if (form.password !== form.confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
     } else if (activeStep === 1) {
       if (!form.referralCode.trim()) newErrors.referralCode = 'Referral code required';
-      else if (!validReferralCodes.includes(form.referralCode.toUpperCase())) newErrors.referralCode = 'Invalid referral code';
     } else if (activeStep === 2) {
       if (!form.verificationCode.trim()) newErrors.verificationCode = 'Enter verification code';
       else if (form.verificationCode.length !== 6 || !/^\d+$/.test(form.verificationCode)) newErrors.verificationCode = 'Must be 6 digits';
     }
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
   };
 
-  const handleNext = () => {
-    if (validateStep()) {
-      if (activeStep === steps.length - 1) {
-        signup(form);
-        navigate('/browse');
-      } else {
-        setActiveStep((prev) => prev + 1);
+  const handleNext = async () => {
+    // 1. Local validation
+    const localErrors = validateLocalStep();
+    if (Object.keys(localErrors).length > 0) {
+      setErrors(localErrors);
+      return;
+    }
+
+    // 2. Async backend validation
+    if (activeStep === 0) {
+      try {
+        setLoading(true);
+        const res = await verifyEmailDomain(form.email);
+        if (res.success) {
+          setVerifiedUniversity(res.university);
+          setErrors((prev) => ({ ...prev, email: '' }));
+        } else {
+          setErrors({ email: res.message || 'Verification failed' });
+          return;
+        }
+      } catch (error) {
+        setErrors({ email: error.message || 'Email check failed' });
+        return;
+      } finally {
+        setLoading(false);
       }
+    } else if (activeStep === 1) {
+      try {
+        setLoading(true);
+        const res = await verifyReferralCode(form.referralCode);
+        if (res.success) {
+          setReferrerDetails(res);
+          setErrors((prev) => ({ ...prev, referralCode: '' }));
+        } else {
+          setErrors({ referralCode: res.message || 'Invalid referral code' });
+          return;
+        }
+      } catch (error) {
+        setErrors({ referralCode: error.message || 'Referral check failed' });
+        return;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    // Move next or complete signup
+    if (activeStep === steps.length - 1) {
+      try {
+        setLoading(true);
+        const res = await signup(form);
+        if (res.success) {
+          navigate('/browse');
+        } else {
+          setErrors({ submit: res.error || 'Registration failed' });
+        }
+      } catch (error) {
+        setErrors({ submit: error.message || 'Registration failed' });
+      } finally {
+        setLoading(false);
+      }
+    } else {
+      setActiveStep((prev) => prev + 1);
     }
   };
 
@@ -92,7 +169,7 @@ export default function Signup() {
               </Box>
               <TextField
                 id="signup-email" fullWidth label="University Email" value={form.email} onChange={handleChange('email')}
-                error={!!errors.email} helperText={errors.email || (form.email && isEduEmail(form.email) ? '' : '')}
+                error={!!errors.email} helperText={errors.email}
                 InputProps={{
                   endAdornment: form.email && (
                     <InputAdornment position="end">
@@ -102,8 +179,10 @@ export default function Signup() {
                 }}
                 sx={{ mt: 2 }}
               />
-              {form.email && isEduEmail(form.email) && (
-                <Alert severity="success" sx={{ mt: 1 }}>Valid university email detected!</Alert>
+              {verifiedUniversity && (
+                <Alert severity="success" sx={{ mt: 1.5 }}>
+                  Verified: {verifiedUniversity}
+                </Alert>
               )}
               <TextField
                 id="signup-password" fullWidth label="Password" type={showPassword ? 'text' : 'password'}
@@ -135,24 +214,24 @@ export default function Signup() {
             <Box className="signup-step">
               <Typography variant="h4" fontWeight={700} gutterBottom>Enter your referral code</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
-                You need a referral from an existing CouchMe member
+                You need a referral from an existing CouchMe member to join (Max 5 uses)
               </Typography>
               <TextField
                 id="signup-referralCode" fullWidth label="Referral Code" value={form.referralCode}
                 onChange={handleChange('referralCode')} error={!!errors.referralCode} helperText={errors.referralCode}
-                placeholder="e.g. SARAH2024"
+                placeholder="e.g. HAN2024"
                 inputProps={{ style: { textTransform: 'uppercase', letterSpacing: 2 } }}
               />
-              {referrer && (
+              {referrerDetails && (
                 <Paper elevation={0} sx={{ mt: 3, p: 3, borderRadius: 3, backgroundColor: 'background.secondary', border: '1px solid', borderColor: 'divider' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                    <Avatar src={referrer.profilePicture} sx={{ width: 56, height: 56 }}>{referrer.firstName[0]}</Avatar>
+                    <Avatar src={referrerDetails.profilePicture} sx={{ width: 56, height: 56 }}>{referrerDetails.referrerName[0]}</Avatar>
                     <Box>
-                      <Typography variant="subtitle1" fontWeight={600}>Referred by {referrer.firstName} {referrer.lastName}</Typography>
-                      <Typography variant="body2" color="text.secondary">{referrer.university}</Typography>
+                      <Typography variant="subtitle1" fontWeight={600}>Referred by {referrerDetails.referrerName}</Typography>
+                      <Typography variant="body2" color="text.secondary">{referrerDetails.university}</Typography>
                       <Box sx={{ display: 'flex', gap: 1, mt: 0.5 }}>
-                        <Chip size="small" label={`★ ${referrer.hostRating} host`} color="primary" variant="outlined" />
-                        <Chip size="small" label={`★ ${referrer.guestRating} guest`} color="secondary" variant="outlined" />
+                        <Chip size="small" label={`★ ${referrerDetails.hostRating} host`} color="primary" variant="outlined" />
+                        <Chip size="small" label={`★ ${referrerDetails.guestRating} guest`} color="secondary" variant="outlined" />
                       </Box>
                     </Box>
                   </Box>
@@ -197,6 +276,9 @@ export default function Signup() {
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
                 Tell the community about yourself
               </Typography>
+              {errors.submit && (
+                <Alert severity="error" sx={{ mb: 2 }}>{errors.submit}</Alert>
+              )}
               <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
                 <Box className="signup-photo-upload" onClick={() => {}}>
                   {form.profilePicture ? (
@@ -291,7 +373,7 @@ export default function Signup() {
           <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 4 }}>
             <Button
               onClick={handleBack}
-              disabled={activeStep === 0}
+              disabled={activeStep === 0 || loading}
               startIcon={<ArrowBack />}
               sx={{ visibility: activeStep === 0 ? 'hidden' : 'visible' }}
             >
@@ -301,10 +383,15 @@ export default function Signup() {
               id="signup-next-btn"
               variant="contained"
               onClick={handleNext}
-              endIcon={activeStep < steps.length - 1 ? <ArrowForward /> : null}
+              disabled={loading}
+              endIcon={activeStep < steps.length - 1 && !loading ? <ArrowForward /> : null}
               size="large"
             >
-              {activeStep === steps.length - 1 ? 'Complete Signup' : 'Next'}
+              {loading ? (
+                <CircularProgress size={24} color="inherit" />
+              ) : (
+                activeStep === steps.length - 1 ? 'Complete Signup' : 'Next'
+              )}
             </Button>
           </Box>
 
@@ -331,7 +418,7 @@ export default function Signup() {
                 }
               }}
             >
-              🔞 Must be 18+ to join CouchMe
+              Link to Verification Guidelines
             </Button>
           </Box>
         </Box>

@@ -231,6 +231,26 @@ function checkFilter(host, listing, genderPreference, languages, universities, m
     };
 }
 
+function toObjectId(id) {
+    if (id instanceof ObjectId) {
+        return id;
+    }
+
+    if (!id) {
+        return null;
+    }
+
+    if (ObjectId.isValid(id)) {
+        return new ObjectId(id);
+    }
+
+    if (typeof id === "string" && id.length >= 20) {
+        return id;
+    }
+
+    return null;
+}
+
 // For when the user uses the search functionality 
 async function filteredListings(filters) {
     // console.log(filters);
@@ -245,13 +265,21 @@ async function filteredListings(filters) {
     let guestAge;
     let userGuestPreferences;
     await db.collection("users").findOne({
-        _id: new ObjectId(userId)
+        _id: toObjectId(userId)
     }).then((user) => {
-        guestLanguages = user.languages;
-        guestRating = user.guestRating;
-        guestGender = user.gender;
-        guestAge = user.age;
-        userGuestPreferences = user.preferences.guest;
+        if (user) {
+            guestLanguages = user.languages || [];
+            guestRating = user.guestRating || 5.0;
+            guestGender = user.gender || "Any";
+            guestAge = user.age || 20;
+            userGuestPreferences = user.preferences?.guest || { genderPreference: 'Any', ageRange: [18, 35], minStayDays: 7, languages: ['English'] };
+        } else {
+            guestLanguages = [];
+            guestRating = 5.0;
+            guestGender = "Any";
+            guestAge = 20;
+            userGuestPreferences = { genderPreference: 'Any', ageRange: [18, 35], minStayDays: 7, languages: ['English'] };
+        }
     });
 
     if (!userPrefereces && defaultListings) {

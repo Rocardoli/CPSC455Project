@@ -70,8 +70,10 @@ import {
 } from '../../data/mockData';
 import './Profile.css';
 
-import { getListingRating } from '../../api/ratingApi';
-import { getListingReviews } from '../../api/reviewApi';
+import { getListingRating, getUserRatings } from '../../api/ratingApi';
+import { getListingReviews, getUserReviews } from '../../api/reviewApi';
+import { getListingsByHost as getApiListingsByHost } from '../../api/listingApi';
+import { getListingImages } from '../../data/listingImages';
 
 import { getDatabaseUserId, getFrontendUserId } from '../../api/ratingIdMap';
 
@@ -108,6 +110,22 @@ async function loadUserRatings(databaseUserId, setUserRatings) {
   } catch (error) {
     console.error('Could not load user ratings', error);
     setUserRatings(null);
+  }
+}
+
+async function loadHostListings(databaseUserId, fallbackListings, setHostListings) {
+  if (!databaseUserId) {
+    setHostListings(fallbackListings);
+    return;
+  }
+
+  try {
+    const result = await getApiListingsByHost(databaseUserId);
+
+    setHostListings(result.listings || []);
+  } catch (error) {
+    console.error('Could not load host listings', error);
+    setHostListings(fallbackListings);
   }
 }
 
@@ -157,17 +175,26 @@ export default function Profile() {
   });
 
   // Data
-  const listings = useMemo(() => getListingsByHost(frontendProfileId), [frontendProfileId]);
+  const mockListings = useMemo(() => getListingsByHost(frontendProfileId), [frontendProfileId]);
+  const [listings, setListings] = useState(mockListings);
   const [reviewsForUser, setReviewsForUser] = useState([]);
   const [userRatings, setUserRatings] = useState(null);
 
   const databaseUserId = getDatabaseUserId(frontendProfileId) || id;
 
   useEffect(function() {
+    setListings(mockListings);
+
+    loadHostListings(
+        databaseUserId,
+        mockListings,
+        setListings
+    );
+
     loadUserReviews(databaseUserId, setReviewsForUser);
 
     loadUserRatings(databaseUserId, setUserRatings);
-  }, [databaseUserId]);
+  }, [databaseUserId, mockListings]);
 
   const referredUsers = useMemo(() => getReferredUsers(frontendProfileId), [frontendProfileId]);
   const referrer = useMemo(() => getReferrer(frontendProfileId), [frontendProfileId]);
@@ -866,50 +893,55 @@ export default function Profile() {
             <Box>
               {listings.length > 0 ? (
                 <div className="listings-grid">
-                  {listings.map((listing) => (
-                    <Card
-                      key={listing.id}
-                      className="listing-card"
-                      id={`listing-card-${listing.id}`}
-                      onClick={() => navigate(`/listing/${listing.id}`)}
-                      sx={{
-                        cursor: 'pointer',
-                        '&:hover': {
-                          transform: 'translateY(-4px)',
-                          boxShadow: 6,
-                        },
-                      }}
-                    >
-                      <div className="listing-card-image-wrapper">
-                        <CardMedia
-                          component="img"
-                          image={listing.images[0]}
-                          alt={listing.title}
-                          className="listing-card-image"
-                        />
-                      </div>
-                      <CardContent className="listing-card-content">
-                        <Typography className="listing-card-title" noWrap>
-                          {listing.title}
-                        </Typography>
-                        <Typography className="listing-card-location">
-                          {listing.location.city}, {listing.location.province}
-                        </Typography>
-                        <div className="listing-card-footer">
-                          <div className="listing-card-rating">
-                            <Star sx={{ fontSize: 16, color: '#FF5A00' }} />
-                            <span>{listing.rating}</span>
-                            <Typography variant="caption" color="text.secondary">
-                              ({listing.reviewCount})
-                            </Typography>
-                          </div>
-                          <span className="listing-card-guests">
-                            {listing.maxGuests} guest{listing.maxGuests > 1 ? 's' : ''}
-                          </span>
+                  {listings.map((listing) => {
+                    const listingId = listing.frontendId || listing.id || listing._id;
+                    const listingImages = getListingImages(listing);
+
+                    return (
+                      <Card
+                        key={listingId}
+                        className="listing-card"
+                        id={`listing-card-${listingId}`}
+                        onClick={() => navigate(`/listing/${listingId}`)}
+                        sx={{
+                          cursor: 'pointer',
+                          '&:hover': {
+                            transform: 'translateY(-4px)',
+                            boxShadow: 6,
+                          },
+                        }}
+                      >
+                        <div className="listing-card-image-wrapper">
+                          <CardMedia
+                            component="img"
+                            image={listingImages[0]}
+                            alt={listing.title}
+                            className="listing-card-image"
+                          />
                         </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                        <CardContent className="listing-card-content">
+                          <Typography className="listing-card-title" noWrap>
+                            {listing.title}
+                          </Typography>
+                          <Typography className="listing-card-location">
+                            {listing.location.city}, {listing.location.province}
+                          </Typography>
+                          <div className="listing-card-footer">
+                            <div className="listing-card-rating">
+                              <Star sx={{ fontSize: 16, color: '#FF5A00' }} />
+                              <span>{listing.rating}</span>
+                              <Typography variant="caption" color="text.secondary">
+                                ({listing.reviewCount || listing.numRatings || 0})
+                              </Typography>
+                            </div>
+                            <span className="listing-card-guests">
+                              {listing.maxGuests} guest{listing.maxGuests > 1 ? 's' : ''}
+                            </span>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
                 </div>
               ) : (
                 <Box className="empty-state">

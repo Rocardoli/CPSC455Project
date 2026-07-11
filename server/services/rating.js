@@ -10,11 +10,19 @@ function toObjectId(id) {
         return id;
     }
 
-    if (!id || !ObjectId.isValid(id)) {
+    if (!id) {
         return null;
     }
 
-    return new ObjectId(id);
+    if (ObjectId.isValid(id)) {
+        return new ObjectId(id);
+    }
+
+    if (typeof id === "string" && id.length >= 20) {
+        return id;
+    }
+
+    return null;
 }
 
 
@@ -68,6 +76,25 @@ function calculateNewAverage(currentRating, currentCount, newRating) {
     };
 }
 
+function calculateReplacedAverage(currentRating, currentCount, oldRating, newRating) {
+    const safeCurrentRating = typeof currentRating === "number" &&
+    Number.isFinite(currentRating)
+        ? currentRating
+        : 0;
+
+    const safeCurrentCount = Number.isInteger(currentCount) &&
+    currentCount > 0
+        ? currentCount
+        : 1;
+
+    const oldTotal = safeCurrentRating * safeCurrentCount;
+    const newAverage = (oldTotal - oldRating + newRating) / safeCurrentCount;
+
+    return {
+        rating: Number(newAverage.toFixed(1)),
+        count: safeCurrentCount
+    };
+}
 
 async function updateUserRating(userId, reviewType, newRating) {
     const userObjectId = toObjectId(userId);
@@ -115,6 +142,52 @@ async function updateUserRating(userId, reviewType, newRating) {
 }
 
 
+async function replaceUserRating(userId, reviewType, oldRating, newRating) {
+    const userObjectId = toObjectId(userId);
+    const fields = getUserRatingFields(reviewType);
+
+    if (userObjectId === null || fields === null) {
+        return null;
+    }
+
+    const user = await db.collection("users").findOne({
+        _id: userObjectId
+    });
+
+    if (!user) {
+        return null;
+    }
+
+    const currentRating = typeof user[fields.ratingField] === "number"
+        ? user[fields.ratingField]
+        : user[fields.fallbackRatingField] || 0;
+
+    const currentCount = typeof user[fields.countField] === "number"
+        ? user[fields.countField]
+        : 1;
+
+    const updatedRating = calculateReplacedAverage(
+        currentRating,
+        currentCount,
+        oldRating,
+        newRating
+    );
+
+    await db.collection("users").updateOne(
+        {
+            _id: userObjectId
+        },
+        {
+            $set: {
+                [fields.ratingField]: updatedRating.rating,
+                [fields.countField]: updatedRating.count
+            }
+        }
+    );
+
+    return updatedRating;
+}
+
 async function updateListingRating(listingId, newRating) {
     const listingObjectId = toObjectId(listingId);
 
@@ -141,6 +214,52 @@ async function updateListingRating(listingId, newRating) {
     const updatedRating = calculateNewAverage(
         currentRating,
         currentCount,
+        newRating
+    );
+
+    await db.collection("listings").updateOne(
+        {
+            _id: listingObjectId
+        },
+        {
+            $set: {
+                rating: updatedRating.rating,
+                numRatings: updatedRating.count
+            }
+        }
+    );
+
+    return updatedRating;
+}
+
+
+async function replaceListingRating(listingId, oldRating, newRating) {
+    const listingObjectId = toObjectId(listingId);
+
+    if (listingObjectId === null) {
+        return null;
+    }
+
+    const listing = await db.collection("listings").findOne({
+        _id: listingObjectId
+    });
+
+    if (!listing) {
+        return null;
+    }
+
+    const currentRating = typeof listing.rating === "number"
+        ? listing.rating
+        : 0;
+
+    const currentCount = typeof listing.numRatings === "number"
+        ? listing.numRatings
+        : 1;
+
+    const updatedRating = calculateReplacedAverage(
+        currentRating,
+        currentCount,
+        oldRating,
         newRating
     );
 
@@ -498,5 +617,9 @@ module.exports = {
     getListingRating,
 
     getAdminUsers,
-    updateAdminBaseRating
+    updateAdminBaseRating,
+
+    calculateReplacedAverage,
+    replaceUserRating,
+    replaceListingRating,
 };

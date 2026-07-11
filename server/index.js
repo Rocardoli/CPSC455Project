@@ -6,6 +6,7 @@ const filterRoutes = require("./routes/filterRoutes");
 const users = require("./services/users");
 const bookingRoutes = require("./routes/bookingRoutes");
 const reviewRoutes = require("./routes/reviewRoutes");
+const authRoutes = require("./routes/authRoutes");
 
 const express = require("express");
 const app = express();
@@ -18,6 +19,7 @@ app.use("/api", ratingRoutes);
 app.use("/api", filterRoutes);
 app.use("/api", bookingRoutes);
 app.use("/api", reviewRoutes);
+app.use("/api", authRoutes);
 
 
 app.get("/", function(req, res) {
@@ -35,6 +37,18 @@ app.get('/listings/:id', (req, res) => {
       }).catch((error) => {
             console.error(error);
             res.status(500).json({ message: 'Unable to load listing' });
+      });
+})
+
+app.post('/api/listings', (req, res) => {
+      listings.createListing(req.body || {}).then((result) => {
+            res.status(result.status).json(result);
+      }).catch((error) => {
+            console.error("Could not create listing", error);
+            res.status(500).json({
+                  success: false,
+                  message: 'Unable to create listing'
+            });
       });
 })
 

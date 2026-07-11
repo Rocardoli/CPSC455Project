@@ -1,9 +1,29 @@
 const { ObjectId } = require("mongodb");
 const {client, db} = require("../config/db");
 
+function toObjectId(id) {
+    if (id instanceof ObjectId) {
+        return id;
+    }
+
+    if (!id) {
+        return null;
+    }
+
+    if (ObjectId.isValid(id)) {
+        return new ObjectId(id);
+    }
+
+    if (typeof id === "string" && id.length >= 20) {
+        return id;
+    }
+
+    return null;
+}
+
 async function getUserPreferences(userId) {
     const result = await db.collection("users").findOne({
-        _id: new ObjectId(userId)
+        _id: toObjectId(userId)
     });
     return result.preferences;
 }
@@ -17,7 +37,7 @@ async function setUserGuestPreferences(userId, guestPreferences) {
     const weight = guestPreferences.weight;
 
     await db.collection("users").updateOne({
-        _id: new ObjectId(userId)
+        _id: toObjectId(userId)
     },
     {$set: {
         "preferences.guest.genderPreference": gender,
@@ -42,7 +62,7 @@ async function setUserHostPreferences(userId, hostPreferences) {
     const weight = hostPreferences.weight;
 
     await db.collection("users").updateOne({
-        _id: new ObjectId(userId)
+        _id: toObjectId(userId)
     },
     {$set: {
         "preferences.host.genderPreference": gender,

@@ -51,12 +51,12 @@ export default function Login() {
     // Simulate network delay
     await new Promise((resolve) => setTimeout(resolve, 800));
 
-    const result = login(email, password);
+    const result = await login(email, password);
 
     if (result.success) {
       navigate('/browse');
     } else {
-      setError('Invalid email or password. Try one of the mock user emails (e.g. sarah.chen@utoronto.ca).');
+      setError(result.error || 'Invalid email or password. Try one of the mock user emails (e.g. han.zhang@utoronto.ca).');
       setLoading(false);
     }
   };
