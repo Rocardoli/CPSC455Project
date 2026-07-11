@@ -149,8 +149,8 @@ Expected result:
 
 1. Login into this account.
   ```text
-   Email: maletest@ubc.ca
-   Password: password
+   Email: han.zhang@utoronto.ca
+   Password: cm123456
    ```
 2. Go to browse page observe Amy's (gender: female, hostRating: 4, languages: ["English", "French"]) listing.
 3. Go to the user's Guest Preferences in the the settings.
@@ -163,8 +163,8 @@ Expected result:
 
 1. Login into this account.
   ```text
-   Email: maletest@ubc.ca
-   Password: password
+   Email: han.zhang@utoronto.ca
+   Password: cm123456
    ```
 2. Observe an account with listings and switch over to that account.
 3. Set Host Preferences to have age 38-40
