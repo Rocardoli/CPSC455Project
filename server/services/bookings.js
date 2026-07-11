@@ -1,5 +1,6 @@
 const { ObjectId } = require("mongodb");
 const { db } = require("../config/db");
+const { Weight } = require('../config/options');
 
 
 const BOOKING_STATUSES = [
@@ -483,6 +484,66 @@ async function updateBookingStatus(bookingId, actorId, newStatus) {
     };
 }
 
+function checkPreferences(guest, hostPreferences) {
+    let result = [];
+    if ((guest.age < hostPreferences.ageRange[0]) || (guest.age > hostPreferences.ageRange[1])) {
+        if (hostPreferences.weight.ageRange == Weight.REQUIRED) {
+            result.push({
+                weight: Weight.REQUIRED,
+                message: `${guest.firstname} ${guest.lastname} does not meet your required age range preference.`
+            });
+        } else if (hostPreferences.weight.ageRange == Weight.PREFERRED) {
+            result.push({
+                weight: Weight.PREFERRED,
+                message: `${guest.firstname} ${guest.lastname} does not meet your preferred age range.`
+            });
+        }
+    }
+    if ((hostPreferences.genderPreference != "Any")) {
+        if (hostPreferences.genderPreference != guest.gender) {
+            if (hostPreferences.weight.gender == Weight.REQUIRED) {
+                result.push({
+                    weight: Weight.REQUIRED,
+                    message: `${guest.firstname} ${guest.lastname} does not meet your required gender preference.`
+                });
+            } else if (hostPreferences.weight.gender == Weight.PREFERRED) {
+                result.push({
+                    weight: Weight.PREFERRED,
+                    message: `${guest.firstname} ${guest.lastname} does not meet your preferred gender.`
+                });
+            }
+        }
+    }
+    if ((!guest.languages.some(item => hostPreferences.languages.includes(item))) && 
+        (hostPreferences.languages.length != 0)) {
+        if (hostPreferences.weight.language == Weight.REQUIRED) {
+            result.push({
+                weight: Weight.REQUIRED,
+                message: `${guest.firstname} ${guest.lastname} does not meet your required language preference.`
+            });
+        } else if (hostPreferences.weight.language == Weight.PREFERRED) {
+            result.push({
+                weight: Weight.PREFERRED,
+                message: `${guest.firstname} ${guest.lastname} does not meet your preferred language.`
+            });
+        }
+    }
+    if (guest.guestRating < hostPreferences.minRating) {
+        if (hostPreferences.weight.minRating == Weight.REQUIRED) {
+            result.push({
+                weight: Weight.REQUIRED,
+                message: `${guest.firstname} ${guest.lastname} does not meet your required guest rating preference.`
+            });
+        } else if (hostPreferences.weight.minRating == Weight.PREFERRED) {
+            result.push({
+                weight: Weight.PREFERRED,
+                message: `${guest.firstname} ${guest.lastname} does not meet your preferred guest rating.`
+            });
+        }
+    } 
+    return result;
+}
+
 
 async function enrichBookings(bookings) {
     if (bookings.length === 0) {
@@ -522,6 +583,10 @@ async function enrichBookings(bookings) {
             guestRating: 1,
             hostRating: 1,
             university: 1,
+            age: 1,
+            languages: 1,
+            gender: 1,
+            preferences: 1,
 
             instagram: 1,
             facebook: 1,
@@ -555,7 +620,8 @@ async function enrichBookings(bookings) {
 
             listing,
             guest: formatBookingUser(guest, "guest"),
-            host: formatBookingUser(host, "host")
+            host: formatBookingUser(host, "host"),
+            unmetPreferences: checkPreferences(guest, host.preferences.host)
         };
     });
 }

@@ -41,6 +41,7 @@ import {
 } from '../../api/ratingIdMap';
 
 import './Bookings.css';
+import { Weight } from '../../options';
 
 
 const STATUS_CONFIG = {
@@ -385,44 +386,69 @@ export default function Bookings() {
                   📅 {formatDate(booking.checkIn)} — {formatDate(booking.checkOut)}
                 </Typography>
 
-                {isHost && booking.preferenceMatch && (
-                    <Box sx={{ mt: 1.5 }}>
-                      <Box
-                          sx={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            mb: 0.5,
-                          }}
+                {isHost && booking.unmetPreferences.filter((p) => p.weight == Weight.REQUIRED).length != 0 && 
+                booking.status === "pending" && (
+                    <Box
+                        sx={{
+                          mt: 1.5,
+                          p: 1.5,
+                          borderRadius: 2,
+                          backgroundColor: 'background.secondary',
+                          border: '1px solid',
+                          borderColor: 'divider',
+                        }}
+                    >
+                      <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          fontWeight={600}
                       >
-                        <Typography variant="caption" fontWeight={600}>
-                          Preference Match
-                        </Typography>
+                        Unmet Requirements:
+                      </Typography>
 
-                        <Typography
-                            variant="caption"
-                            fontWeight={700}
-                            color={
-                              booking.preferenceMatch >= 80
-                                  ? 'success.main'
-                                  : booking.preferenceMatch >= 60
-                                      ? 'warning.main'
-                                      : 'error.main'
-                            }
-                        >
-                          {booking.preferenceMatch}%
-                        </Typography>
-                      </Box>
-
-                      <LinearProgress
-                          variant="determinate"
-                          value={booking.preferenceMatch}
-                          sx={{
-                            height: 6,
-                            borderRadius: 3,
-                          }}
-                      />
+                      {booking.unmetPreferences.filter((p) => p.weight == Weight.REQUIRED).map((p) => {
+                        return (
+                          <Typography variant="body2" sx={{ mt: 0.5 }}>
+                            {p.message}
+                          </Typography>
+                        )
+                        })
+                      }
                     </Box>
-                )}
+                )
+                }
+
+                {isHost && booking.unmetPreferences.filter((p) => p.weight == Weight.PREFERRED).length != 0 && 
+                booking.status === "pending" && (
+                    <Box
+                        sx={{
+                          mt: 1.5,
+                          p: 1.5,
+                          borderRadius: 2,
+                          backgroundColor: 'background.secondary',
+                          border: '1px solid',
+                          borderColor: 'divider',
+                        }}
+                    >
+                      <Typography
+                          variant="caption"
+                          color="text.secondary"
+                          fontWeight={600}
+                      >
+                        Unmet Preferences:
+                      </Typography>
+
+                      {booking.unmetPreferences.filter((p) => p.weight == Weight.PREFERRED).map((p) => {
+                        return (
+                          <Typography variant="body2" sx={{ mt: 0.5 }}>
+                            {p.message}
+                          </Typography>
+                        )
+                        })
+                      }
+                    </Box>
+                )
+                }
 
                 {booking.message &&
                     isHost &&

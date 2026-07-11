@@ -18,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import ListingCard from '../../components/ListingCard/ListingCard';
 import './Browse.css';
 import { useEffect } from 'react';
+import { Weight, UNIVERSITIES, ALL_LANGUAGES } from '../../options';
 
 // Fix leaflet marker icon
 delete L.Icon.Default.prototype._getIconUrl;
@@ -29,8 +30,23 @@ L.Icon.Default.mergeOptions({
 
 const CATEGORIES = ['All', 'Host Attending Hackathon', 'Host Attending Internship', 'Host Attending Exchange'];
 
-const UNIVERSITIES = ["University of British Columbia", "Simon Fraser University", "McGill University"];
-const ALL_LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese'];
+const deafaultFilters = {
+  minRating: 1,
+  minRatingWeight: Weight.REQUIRED,
+  gender: 'Any',
+  genderWeight: Weight.REQUIRED,
+  ageRange: [18, 40],
+  universities: [],
+  universityWeight: Weight.REQUIRED,
+  languages: [],
+  languageWeight: Weight.REQUIRED,
+  minStay: 1,
+  minStayWeight: Weight.REQUIRED,
+  checkIn: "",
+  checkInWeight: Weight.REQUIRED,
+  checkOut: "",
+  checkOutWeight: Weight.REQUIRED,
+}
 
 export default function Browse() {
   const { currentUser, switchUser, allUsers } = useAuth();
@@ -49,25 +65,18 @@ export default function Browse() {
   const [dateError, setDateError] = useState(false);
 
   const [filters, setFilters] = useState({
+    ...deafaultFilters,
     default: true,
-    minRating: 1,
-    gender: 'Any',
-    ageRange: [18, 40],
-    universities: [],
-    languages: [],
-    minStay: 1,
-    checkIn: "",
-    checkOut: "",
+    userPreferences: false,
   });
 
-  function applyFilter(defaultListings) {
-    const nextFilters = { ...filters, default: defaultListings };
-    setFilters(nextFilters);
-    axios.get("http://localhost:8080/filter/filter-listings", {
-        params: {
-          id: currentUser.id,
-          filters: nextFilters
-        }
+  function applyFilter(defaultListings, userPreferences) {
+    const nextFilters = { ...filters, default: defaultListings, userPreferences: userPreferences };
+    if (!userPreferences) {
+      setFilters(nextFilters);
+    }
+    axios.get("http://localhost:8080/api/filter/filter-listings", {
+        params: {...nextFilters, id: currentUser.id},
     }).then((result) => {
       setListings(result.data.result);
     }).catch((error) => {
@@ -77,8 +86,12 @@ export default function Browse() {
   }
 
   useEffect(() => {
-    applyFilter(true);
+    applyFilter(true, false);
   }, [])
+
+  function setFiltersToDefault() {
+    setFilters(deafaultFilters)
+  }
 
   // Edit this function
   const filteredListings = useMemo(() => {
@@ -293,6 +306,11 @@ export default function Browse() {
               min={1} max={5} step={0.5} valueLabelDisplay="auto"
               marks={[{ value: 1, label: '1' }, { value: 3, label: '3' }, { value: 5, label: '5' }]}
             />
+
+            <ToggleButtonGroup size="small" exclusive value={filters.minRatingWeight} onChange={(e, v) => v && setFilters({...filters, minRatingWeight: v})}>
+              <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+              <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+            </ToggleButtonGroup>
           </Box>
           <Divider />
 
@@ -303,6 +321,11 @@ export default function Browse() {
               {['Any', 'Male', 'Female'].map(g => <FormControlLabel key={g} value={g} control={<Radio size="small" />} label={g} />)}
             </RadioGroup>
           </FormControl>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.genderWeight} onChange={(e, v) => v && setFilters({...filters, genderWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
           <Divider />
 
           {/* University */}
@@ -311,13 +334,20 @@ export default function Browse() {
             <Select
               id="filter-university"
               multiple value={filters.universities}
-              onChange={(e) => setFilters({ ...filters, universities: e.target.value })}
+              onChange={(e) => {
+                setFilters({ ...filters, universities: e.target.value });
+              }}
               input={<OutlinedInput label="University" />}
               renderValue={(sel) => sel.map(s => s.split(' ').pop()).join(', ')}
             >
               {UNIVERSITIES.map(u => <MenuItem key={u} value={u}>{u}</MenuItem>)}
             </Select>
           </FormControl>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.universityWeight} onChange={(e, v) => v && setFilters({...filters, universityWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
           <Divider />
 
           {/* Language */}
@@ -333,6 +363,11 @@ export default function Browse() {
               {ALL_LANGUAGES.map(l => <MenuItem key={l} value={l}>{l}</MenuItem>)}
             </Select>
           </FormControl>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.languageWeight} onChange={(e, v) => v && setFilters({...filters, languageWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
           <Divider />
 
           {/* Min Stay */}
@@ -345,27 +380,52 @@ export default function Browse() {
             />
           </Box>
 
+          <ToggleButtonGroup size="small" exclusive value={filters.minStayWeight} onChange={(e, v) => v && setFilters({...filters, minStayWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
+
+          <Divider/>
+
           {/* Date Range */}
           {dateError && <Typography variant="caption" fontWeight={600} style={{color: "red"}}>Error: Check-in date must be before or on the same day as the check-out day.</Typography>}
           <Box>
             <TextField type="date" label="Check-in" value={filters.checkIn} onChange={e => {setFilters({...filters, checkIn: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.checkInWeight} onChange={(e, v) => v && setFilters({...filters, checkInWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
+
           <Box>
             <TextField type="date" label="Check-out" value={filters.checkOut} onChange={e => {setFilters({...filters, checkOut: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.checkOutWeight} onChange={(e, v) => v && setFilters({...filters, checkOutWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
         </Box>
 
         {/* Sticky Footer */}
         <Box sx={{ display: 'flex', gap: 2, p: 3, borderTop: '1px solid', borderColor: 'divider', backgroundColor: 'background.paper' }}>
           <Button
             fullWidth variant="outlined"
-            onClick={() => setFilters({ minRating: 1, gender: 'Any', ageRange: [18, 40], universities: [], languages: [], minStay: 1, checkIn: "", checkOut: "", })}
+            onClick={() => setFiltersToDefault()}
           >
             Clear All
           </Button>
+          <Button fullWidth variant="contained" onClick={() => {
+              const test = setFiltersToDefault();
+              setFiltersOpen(false);
+              applyFilter(false, true);
+            }}>
+            Use User Preferences
+          </Button>
           <Button fullWidth disabled={dateError} variant="contained" onClick={() => {
               setFiltersOpen(false);
-              applyFilter(false);
+              applyFilter(false, false);
             }}>
             Show results
           </Button>
