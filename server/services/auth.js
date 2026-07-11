@@ -247,7 +247,8 @@ async function signUpUser(userData) {
       email: newUser.email,
       firstName: newUser.firstName,
       lastName: newUser.lastName,
-      university: newUser.university
+      university: newUser.university,
+      referralCode: newUser.referralCode,
     }
   };
 }
@@ -302,6 +303,7 @@ async function loginUser(email, password) {
       bio: user.bio || '',
       gender: user.gender || '',
       dateOfBirth: user.dateOfBirth || '',
+      referralCode: user.referralCode || '',
 
       languages: Array.isArray(user.languages)
           ? user.languages
