@@ -283,9 +283,12 @@ async function loginUser(email, password) {
     user: {
       id: user._id.toString(),
       email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      university: user.university
+
+      firstName: user.firstName || user.firstname || '',
+      lastName: user.lastName || user.lastname || '',
+
+      university: user.university,
+      profilePicture: user.profilePicture || ''
     }
   };
 }
