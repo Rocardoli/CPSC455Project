@@ -16,29 +16,78 @@ const listingIdMap = {
 };
 
 
-function getDatabaseUserId(frontendUserId) {
-  return userIdMap[frontendUserId] || null;
+function getDatabaseUserId(userId) {
+  if (!userId) {
+    return null;
+  }
+
+  if (userIdMap[userId]) {
+    return userIdMap[userId];
+  }
+
+  // "user-x" means it is still a mock frontend ID.
+  if (typeof userId === "string" && userId.startsWith("user-")) {
+    return null;
+  }
+
+  // Mongo ObjectId string or Firebase UID can be used directly.
+  return userId.toString();
 }
 
 
-function getDatabaseListingId(frontendListingId) {
-  return listingIdMap[frontendListingId] || null;
+function getDatabaseListingId(listingId) {
+  if (!listingId) {
+    return null;
+  }
+
+  if (listingIdMap[listingId]) {
+    return listingIdMap[listingId];
+  }
+
+  // "listing-x" means it is still a mock frontend ID.
+  if (
+      typeof listingId === "string" &&
+      listingId.startsWith("listing-")
+  ) {
+    return null;
+  }
+
+  return listingId.toString();
 }
 
 
 function getFrontendUserId(databaseUserId) {
-  for (const [frontendId, dbId] of Object.entries(userIdMap)) {
-    if (dbId === databaseUserId) return frontendId;
+  if (!databaseUserId) {
+    return null;
   }
-  return databaseUserId;
+
+  const idString = databaseUserId.toString();
+
+  for (const [frontendId, dbId] of Object.entries(userIdMap)) {
+    if (dbId === idString) {
+      return frontendId;
+    }
+  }
+
+  // Real database users do not need a mock frontend ID.
+  return idString;
 }
 
 
 function getFrontendListingId(databaseListingId) {
-  for (const [frontendId, dbId] of Object.entries(listingIdMap)) {
-    if (dbId === databaseListingId) return frontendId;
+  if (!databaseListingId) {
+    return null;
   }
-  return databaseListingId;
+
+  const idString = databaseListingId.toString();
+
+  for (const [frontendId, dbId] of Object.entries(listingIdMap)) {
+    if (dbId === idString) {
+      return frontendId;
+    }
+  }
+
+  return idString;
 }
 
 
