@@ -39,6 +39,8 @@ import {
   Tooltip,
   useMediaQuery,
   useTheme,
+  FormGroup,
+  Checkbox,
 } from '@mui/material';
 import {
   Person as PersonIcon,
@@ -64,7 +66,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
 import './Settings.css';
 import axios from 'axios';
-import { Weight, ALL_LANGUAGES } from '../../options';
+import { Weight, ALL_LANGUAGES, AMENITIES_LIST } from '../../options';
 
 const CATEGORY_ITEMS = [
   { id: 'account', label: 'Account', icon: <PersonIcon /> },
@@ -98,12 +100,14 @@ export default function Settings() {
   const [guestMinStay, setGuestMinStay] = useState(7);
   const [guestLanguages, setGuestLanguages] = useState(['English']);
   const [guestMinRating, setGuestMinRating] = useState(2.5);
+  const [guestAmenities, setGuestAmenities] = useState([]);
   const [guestWeight, setGuestWeight] = useState({
     gender: Weight.REQUIRED,
     ageRange: Weight.REQUIRED,
     minStay: Weight.REQUIRED,
     language: Weight.REQUIRED,
     minRating: Weight.REQUIRED,
+    amenities: Weight.REQUIRED,
   });
 
   // --- Host Preferences ---
@@ -131,6 +135,7 @@ export default function Settings() {
         setGuestMinStay(result.data.guest.minStayDays);
         setGuestLanguages(result.data.guest.languages);
         setGuestMinRating(result.data.guest.minRating);
+        setGuestAmenities(result.data.guest.amenities);
         setGuestWeight(result.data.guest.weight);
 
         setHostGender(result.data.host.genderPreference);
@@ -205,6 +210,7 @@ export default function Settings() {
       minStay: guestMinStay,
       languages: guestLanguages,
       minRating: guestMinRating,
+      amenities: guestAmenities,
       weight: guestWeight,
     }).then(() => {
       showSnackbar('Guest preferences saved successfully!');
@@ -549,6 +555,26 @@ export default function Settings() {
           </FormControl>
         </div>
         <ToggleButtonGroup size="small" exclusive value={guestWeight.language} onChange={(e, v) => v && setGuestWeight({...guestWeight, language: v})}>
+          <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+          <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+        </ToggleButtonGroup>
+      </div>
+
+      {/* Amenities */}
+      <div className="preference-row">
+        <div className="preference-main">
+          <Box>
+            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Amenities</Typography>
+            <FormGroup size="small" row>
+              {AMENITIES_LIST.map(a => (
+                <FormControlLabel key={a} label={a} control={
+                  <Checkbox checked={guestAmenities.includes(a)} onChange={() => setGuestAmenities(guestAmenities.includes(a) ? guestAmenities.filter(x => x !== a) : [...guestAmenities, a])} />
+                }  />
+              ))}
+            </FormGroup>
+          </Box>
+        </div>
+        <ToggleButtonGroup size="small" exclusive value={guestWeight.amenities} onChange={(e, v) => v && setGuestWeight({...guestWeight, amenities: v})}>
           <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
           <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
         </ToggleButtonGroup>

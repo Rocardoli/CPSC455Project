@@ -10,3 +10,9 @@ export const ALL_LANGUAGES = [
   'Korean', 'German', 'Portuguese', 'Arabic', 'Italian', 'Russian',
 ];
 
+export const MIN_AGE = 18;
+// TODO: Should this be higher?
+export const MAX_AGE = 40;
+
+export const AMENITIES_LIST = ['WiFi', 'Kitchen access', 'Laundry', 'Study desk', 'Heating', 'Air conditioning', 'Parking', 'Balcony', 'Private bathroom', 'TV', 'Coffee machine', 'Bike storage', 'Gaming setup', 'Gym access'];
+export const TAGS_LIST = ['Host Attending Hackathon', 'Host Attending Internship', 'Host Attending Exchange'];

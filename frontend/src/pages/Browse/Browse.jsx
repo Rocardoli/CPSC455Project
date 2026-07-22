@@ -5,7 +5,7 @@ import {
   Box, Typography, TextField, Button, Chip, Drawer, Slider, Radio,
   RadioGroup, FormControlLabel, FormControl, FormLabel, Select, MenuItem,
   InputLabel, OutlinedInput, Badge, IconButton, useTheme, useMediaQuery,
-  InputAdornment, Divider, ToggleButton, ToggleButtonGroup,
+  InputAdornment, Divider, ToggleButton, ToggleButtonGroup, FormGroup, Checkbox
 } from '@mui/material';
 import {
   FilterList, Map as MapIcon, ViewList, Search, Close, Tune,
@@ -18,7 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import ListingCard from '../../components/ListingCard/ListingCard';
 import './Browse.css';
 import { useEffect } from 'react';
-import { Weight, UNIVERSITIES, ALL_LANGUAGES } from '../../options';
+import { Weight, UNIVERSITIES, ALL_LANGUAGES, MIN_AGE, MAX_AGE, AMENITIES_LIST, TAGS_LIST } from '../../options';
 
 // Fix leaflet marker icon
 delete L.Icon.Default.prototype._getIconUrl;
@@ -28,14 +28,13 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-const CATEGORIES = ['All', 'Host Attending Hackathon', 'Host Attending Internship', 'Host Attending Exchange'];
-
 const deafaultFilters = {
   minRating: 1,
   minRatingWeight: Weight.REQUIRED,
   gender: 'Any',
   genderWeight: Weight.REQUIRED,
-  ageRange: [18, 40],
+  ageRange: [MIN_AGE, MAX_AGE],
+  ageRangeWeight: Weight.REQUIRED,
   universities: [],
   universityWeight: Weight.REQUIRED,
   languages: [],
@@ -46,6 +45,8 @@ const deafaultFilters = {
   checkInWeight: Weight.REQUIRED,
   checkOut: "",
   checkOutWeight: Weight.REQUIRED,
+  amenities: [],
+  amenitiesWeight: Weight.REQUIRED,
 }
 
 export default function Browse() {
@@ -70,6 +71,8 @@ export default function Browse() {
     userPreferences: false,
   });
 
+  const [activeFilterCount, setActiveFilterCount] = useState(0);
+
   function applyFilter(defaultListings, userPreferences) {
     const nextFilters = { ...filters, default: defaultListings, userPreferences: userPreferences };
     if (!userPreferences) {
@@ -79,6 +82,17 @@ export default function Browse() {
         params: {...nextFilters, id: currentUser.id},
     }).then((result) => {
       setListings(result.data.result);
+      setActiveFilterCount([
+        filters.minRating > 1,
+        filters.gender !== 'Any',
+        filters.universities.length > 0,
+        filters.languages.length > 0,
+        filters.minStay > 1,
+        filters.checkIn != "",
+        filters.checkOut != "",
+        filters.ageRange[0] != MIN_AGE || filters.ageRange[1] != MAX_AGE,
+        filters.amenities.length > 0,
+      ].filter(Boolean).length);
     }).catch((error) => {
       console.error("Unable to load listings", error);
       setListings([]);
@@ -93,7 +107,6 @@ export default function Browse() {
     setFilters(deafaultFilters)
   }
 
-  // Edit this function
   const filteredListings = useMemo(() => {
 
     let result = [...listings];
@@ -119,16 +132,6 @@ export default function Browse() {
 
     return result;
   }, [searchLocation, activeCategory, listings, sortBy]); 
-
-  const activeFilterCount = [
-    filters.minRating > 1,
-    filters.gender !== 'Any',
-    filters.universities.length > 0,
-    filters.languages.length > 0,
-    filters.minStay > 1,
-    filters.checkIn != "",
-    filters.checkOut != "",
-  ].filter(Boolean).length;
 
   const mapCenter = filteredListings.length > 0
     ? [filteredListings[0].location.lat, filteredListings[0].location.lng]
@@ -186,7 +189,7 @@ export default function Browse() {
 
           {/* Category Chips */}
           <Box className="browse-categories">
-            {CATEGORIES.map((cat) => (
+            {TAGS_LIST.map((cat) => (
               <Chip
                 key={cat}
                 label={cat}
@@ -211,7 +214,7 @@ export default function Browse() {
             id="browse-sort"
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            startAdornment={<SortIcon sx={{ mr: 0.5, color: 'text.secondary', fontSize: 18 }} />}
+            // startAdornment={<SortIcon sx={{ mr: 0.5, color: 'text.secondary', fontSize: 18 }} />}
             sx={{ borderRadius: 'var(--radius-full)', fontSize: '0.875rem' }}
           >
             <MenuItem value="default">Default</MenuItem>
@@ -388,6 +391,32 @@ export default function Browse() {
 
           <Divider/>
 
+          {/* Age Range */}
+          <Box sx={{ pb: 2 }}>
+            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Age Range</Typography>
+            <Slider
+              id="guest-age-range"
+              value={filters.ageRange}
+              onChange={(_, val) => setFilters({ ...filters, ageRange: val })}
+              min={MIN_AGE}
+              max={MAX_AGE}
+              valueLabelDisplay="auto"
+              sx={{ color: 'primary.main' }}
+            />
+            <div className="slider-labels">
+              <span>{MIN_AGE}</span>
+              <span>{filters.ageRange[0]} – {filters.ageRange[1]}</span>
+              <span>{MAX_AGE}</span>
+            </div>
+          </Box>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.ageRangeWeight} onChange={(e, v) => v && setFilters({...filters, ageRangeWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
+
+          <Divider/>
+
           {/* Date Range */}
           {dateError && <Typography variant="caption" fontWeight={600} style={{color: "red"}}>Error: Check-in date must be before or on the same day as the check-out day.</Typography>}
           <Box>
@@ -404,6 +433,24 @@ export default function Browse() {
           </Box>
 
           <ToggleButtonGroup size="small" exclusive value={filters.checkOutWeight} onChange={(e, v) => v && setFilters({...filters, checkOutWeight: v})}>
+            <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
+            <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
+          </ToggleButtonGroup>
+          <Divider />
+
+          {/* Amenities */}
+          <Box>
+            <Typography variant="subtitle2" fontWeight={600} gutterBottom>Amenities</Typography>
+            <FormGroup size="small">
+              {AMENITIES_LIST.map(a => (
+                <FormControlLabel key={a} label={a} control={
+                  <Checkbox checked={filters.amenities.includes(a)} onChange={() => setFilters({...filters, 'amenities': filters.amenities.includes(a) ? filters.amenities.filter(x => x !== a) : [...filters.amenities, a]})} />
+                }  />
+              ))}
+            </FormGroup>
+          </Box>
+
+          <ToggleButtonGroup size="small" exclusive value={filters.amenitiesWeight} onChange={(e, v) => v && setFilters({...filters, amenitiesWeight: v})}>
             <ToggleButton value={Weight.REQUIRED}><Typography variant="caption">Required</Typography></ToggleButton>
             <ToggleButton value={Weight.PREFERRED}><Typography variant="caption">Preferred</Typography></ToggleButton>
           </ToggleButtonGroup>
