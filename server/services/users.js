@@ -21,6 +21,16 @@ function toObjectId(id) {
     return null;
 }
 
+async function getUser(userId) {
+    const result = await db.collection("users").findOne({
+        $or: [
+            {_id: toObjectId(userId)},
+            {frontendId: userId}
+        ]
+    });
+    return result;
+}
+
 async function getUserPreferences(userId) {
     const result = await db.collection("users").findOne({
         _id: toObjectId(userId)
@@ -80,4 +90,4 @@ async function setUserHostPreferences(userId, hostPreferences) {
     return;
 }
 
-module.exports = {getUserPreferences, setUserGuestPreferences, setUserHostPreferences}
+module.exports = {getUserPreferences, setUserGuestPreferences, setUserHostPreferences, getUser}
