@@ -300,6 +300,7 @@ export default function Settings() {
           id="settings-email"
           label="Email Address"
           value={currentUser?.email || ''}
+          disabled={true}
           fullWidth
           InputProps={{
             readOnly: true,

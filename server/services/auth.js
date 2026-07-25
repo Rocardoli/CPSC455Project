@@ -210,12 +210,14 @@ async function signUpUser(userData) {
         "languages": [],
         "minRating": 1,
         "minStayDays": 1,
+        "amenities": [],
         "weight": {
           "gender": "required",
           "ageRange": "required",
           "minStay": "required",
           "language": "required",
-          "minRating": "required"
+          "minRating": "required",
+          "amenities": "required"
         }
       }
     }
