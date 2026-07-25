@@ -273,12 +273,17 @@ export default function Bookings() {
                       }}
                   >
                     <img
-                        src={listing.images?.[0]}
-                        alt={listing.title}
+                        src={listing.images?.[0] || '/ubc_landscape.png'}
+                        alt="Listing preview"
+                        onError={function(event) {
+                          event.currentTarget.onerror = null;
+                          event.currentTarget.src = '/ubc_landscape.png';
+                        }}
                         style={{
                           width: '100%',
                           height: '100%',
                           objectFit: 'cover',
+                          display: 'block'
                         }}
                     />
                   </Box>

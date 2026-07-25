@@ -101,11 +101,48 @@ function getListingTitle(booking) {
 
 
 function getListingImage(booking) {
-  if (booking.listing?.images?.length) {
-    return booking.listing.images[0];
+  const imageUrl = booking.listing?.images?.[0];
+
+  if (typeof imageUrl !== 'string') {
+    return '/ubc_landscape.png';
   }
 
-  return '/images/placeholder-listing.webp';
+  const trimmedUrl = imageUrl.trim();
+
+  if (!trimmedUrl) {
+    return '/ubc_landscape.png';
+  }
+
+  if (
+      trimmedUrl.startsWith('/') &&
+      !trimmedUrl.startsWith('//')
+  ) {
+    return trimmedUrl;
+  }
+
+  if (
+      trimmedUrl.startsWith('data:image/png;') ||
+      trimmedUrl.startsWith('data:image/jpeg;') ||
+      trimmedUrl.startsWith('data:image/webp;') ||
+      trimmedUrl.startsWith('data:image/gif;')
+  ) {
+    return trimmedUrl;
+  }
+
+  try {
+    const parsedUrl = new URL(trimmedUrl);
+
+    if (
+        parsedUrl.protocol === 'http:' ||
+        parsedUrl.protocol === 'https:'
+    ) {
+      return parsedUrl.toString();
+    }
+  } catch {
+    return '/ubc_landscape.png';
+  }
+
+  return '/ubc_landscape.png';
 }
 
 
@@ -604,11 +641,16 @@ export default function PastStays() {
                           >
                             <img
                                 src={getListingImage(booking)}
-                                alt={getListingTitle(booking)}
+                                alt="Listing preview"
+                                onError={function(event) {
+                                  event.currentTarget.onerror = null;
+                                  event.currentTarget.src = '/ubc_landscape.png';
+                                }}
                                 style={{
                                   width: '100%',
                                   height: '100%',
-                                  objectFit: 'cover'
+                                  objectFit: 'cover',
+                                  display: 'block'
                                 }}
                             />
                           </Box>
@@ -686,9 +728,10 @@ export default function PastStays() {
                               {myReview && (
                                   <Box
                                       sx={{
-                                        bgcolor: 'grey.50',
+                                        bgcolor: 'background.secondary',
                                         border: '1px solid',
-                                        borderColor: 'grey.200',
+                                        borderColor: 'divider',
+                                        color: 'text.primary',
                                         borderRadius: 2,
                                         p: 1.5
                                       }}
@@ -707,7 +750,11 @@ export default function PastStays() {
                                         }}
                                     />
 
-                                    <Typography variant="body2" className="stay-review-text">
+                                    <Typography
+                                        variant="body2"
+                                        color="text.secondary"
+                                        className="stay-review-text"
+                                    >
                                       {myReview.text || 'No written comment.'}
                                     </Typography>
                                   </Box>
@@ -716,9 +763,10 @@ export default function PastStays() {
                               {receivedReview && (
                                   <Box
                                       sx={{
-                                        bgcolor: 'grey.50',
+                                        bgcolor: 'background.secondary',
                                         border: '1px solid',
-                                        borderColor: 'grey.200',
+                                        borderColor: 'divider',
+                                        color: 'text.primary',
                                         borderRadius: 2,
                                         p: 1.5
                                       }}
@@ -750,7 +798,11 @@ export default function PastStays() {
                                         }}
                                     />
 
-                                    <Typography variant="body2" className="stay-review-text">
+                                    <Typography
+                                        variant="body2"
+                                        color="text.secondary"
+                                        className="stay-review-text"
+                                    >
                                       {receivedReview.text || 'No written comment.'}
                                     </Typography>
                                   </Box>
