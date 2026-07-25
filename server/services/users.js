@@ -34,6 +34,7 @@ async function setUserGuestPreferences(userId, guestPreferences) {
     const minStay = guestPreferences.minStay;
     const languages = guestPreferences.languages;
     const minRating = guestPreferences.minRating;
+    const amenities = guestPreferences.amenities;
     const weight = guestPreferences.weight;
 
     await db.collection("users").updateOne({
@@ -45,11 +46,13 @@ async function setUserGuestPreferences(userId, guestPreferences) {
         "preferences.guest.languages": languages,
         "preferences.guest.minStayDays": minStay,
         "preferences.guest.minRating": minRating,
+        "preferences.guest.amenities": amenities,
         "preferences.guest.weight.gender": weight.gender,
         "preferences.guest.weight.ageRange": weight.ageRange,
         "preferences.guest.weight.minStay": weight.minStay,
         "preferences.guest.weight.language": weight.language,
         "preferences.guest.weight.minRating": weight.minRating,
+        "preferences.guest.weight.amenities": weight.amenities,
     }});
     return;
 }

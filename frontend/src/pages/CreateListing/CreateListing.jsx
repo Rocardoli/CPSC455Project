@@ -18,6 +18,7 @@ import { useAuth } from '../../context/AuthContext';
 import { createListing } from '../../api/listingApi';
 import { getDatabaseUserId } from '../../api/ratingIdMap';
 import './CreateListing.css';
+import { ALL_LANGUAGES, AMENITIES_LIST, TAGS_LIST } from '../../options';
 
 // Fix leaflet icons
 delete L.Icon.Default.prototype._getIconUrl;
@@ -30,10 +31,6 @@ L.Icon.Default.mergeOptions({
 // NOTE: Removed Preferences Page, may be worth adding back later
 // const STEPS = ['Basics', 'Photos', 'Location', 'Availability', 'Amenities', 'Preferences', 'Review'];
 const STEPS = ['Basics', 'Photos', 'Location', 'Availability', 'Amenities', 'Review'];
-
-const AMENITIES_LIST = ['WiFi', 'Kitchen access', 'Laundry', 'Study desk', 'Heating', 'Air conditioning', 'Parking', 'Balcony', 'Private bathroom', 'TV', 'Coffee machine', 'Bike storage', 'Gaming setup', 'Gym access'];
-const TAGS_LIST = ['Host Attending Hackathon', 'Host Attending Internship', 'Host Attending Exchange'];
-const LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese'];
 
 function DraggableMarker({ position, onMove }) {
   useMapEvents({
@@ -92,7 +89,7 @@ export default function CreateListing() {
           genderPreference: form.genderPref,
           ageRange: form.ageRange,
           minRating: form.minRating,
-          languages: form.languages.length > 0 ? form.languages : LANGUAGES,
+          languages: form.languages.length > 0 ? form.languages : ALL_LANGUAGES,
           importance: form.importance,
         },
       },

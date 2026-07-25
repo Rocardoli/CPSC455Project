@@ -3,6 +3,21 @@ const {client, db} = require("../config/db");
 const { Weight } = require('../config/options');
 
 
+function calculateAge(dateOfBirth) {
+    const today = new Date();
+    const birthDate = new Date(dateOfBirth);
+
+    let age = today.getFullYear() - birthDate.getFullYear();
+    
+    const monthDifference = today.getMonth() - birthDate.getMonth();
+
+    if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+    }
+
+    return age;
+}
+
 function checkHostPreferences(host, guestAge, guestLanguages, guestRating, guestGender) {
     // Check host preferences
     const hostPreferences = host.preferences.host;
@@ -44,6 +59,23 @@ function checkUserPreferences(host, listing, userGuestPreferences) {
     } else {
         if (userGuestPreferences.weight.ageRange == Weight.PREFERRED) {
             filterScore++;
+        }
+    }
+    if (userGuestPreferences.amenities.length != 0) {
+        if (typeof userGuestPreferences.amenities == "string") {
+            userGuestPreferences.amenities = [userGuestPreferences.amenities];
+        }
+        if (!userGuestPreferences.amenities.every(item => listing.amenities.includes(item))) {
+            if (userGuestPreferences.weight.amenities == Weight.REQUIRED) {
+                return {
+                    valid: false,
+                    score: filterScore
+                };
+            }
+        } else {
+            if (userGuestPreferences.weight.amenities == Weight.PREFERRED) {
+                filterScore++;
+            }
         }
     }
     if (userGuestPreferences.genderPreference != "Any") {
@@ -110,11 +142,39 @@ function checkUserPreferences(host, listing, userGuestPreferences) {
 }
 
 
-function checkFilter(host, listing, genderPreference, languages, universities, minRating, checkIn, checkOut, minStayDays) {
+function checkFilter(host, listing, genderPreference, languages, universities, minRating, checkIn, checkOut, minStayDays, ageRange, amenities) {
     let filterScore = 0;
-    // if ((host.age < ageRange[0]) || (host.age > ageRange[1])) {
-    //     continue;
-    // }
+    // console.log(host);
+    const hostAge = calculateAge(host.dateOfBirth);
+    if ((hostAge < ageRange.value[0]) || (hostAge > ageRange.value[1])) {
+        if (ageRange.weight == Weight.REQUIRED) {
+            return {
+                valid: false,
+                score: filterScore
+            };
+        }
+    } else {
+        if ((hostAge >= ageRange.value[0]) || (hostAge <= ageRange.value[1])) {
+            filterScore++;
+        }
+    }
+    if (amenities.value?.length > 0) {
+        if (typeof amenities.value == "string") {
+            amenities.value = [amenities.value];
+        }
+        if (!amenities.value.every(item => listing.amenities.includes(item))) {
+            if (amenities.weight == Weight.REQUIRED) {
+                return {
+                    valid: false,
+                    score: filterScore
+                };
+            }
+        } else {
+            if (amenities.weight == Weight.PREFERRED) {
+                filterScore++;
+            }
+        }
+    }
     if (genderPreference.value != "Any") {
         if (genderPreference.value != host.gender) {
             if (genderPreference.weight == Weight.REQUIRED) {
@@ -348,6 +408,14 @@ async function filteredListings(filters) {
             value: filters.checkOut,
             weight: filters.checkOutWeight
         }
+        const ageRange = {
+            value: filters["ageRange[]"],
+            weight: filters.ageRangeWeight
+        }
+        const amenities = {
+            value: filters["amenities[]"],
+            weight: filters.amenitiesWeight
+        }
 
         const users = await db.collection("users").find({}).toArray();
         await db.collection("listings").find({ frontendId: { $exists: true } }).toArray().then((listings) => {
@@ -361,7 +429,7 @@ async function filteredListings(filters) {
                 if (listing.hostId.toString() != userId) {
 
                     //Check filter values
-                    let filterResult = checkFilter(host, listing, genderPreference, languages, universities, minRating, checkIn, checkOut, minStayDays);
+                    let filterResult = checkFilter(host, listing, genderPreference, languages, universities, minRating, checkIn, checkOut, minStayDays, ageRange, amenities);
                     if (!filterResult.valid) {
                         continue;
                     }
