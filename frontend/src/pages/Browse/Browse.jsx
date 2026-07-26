@@ -79,7 +79,7 @@ export default function Browse() {
       setFilters(nextFilters);
     }
     axios.get("http://localhost:8080/api/filter/filter-listings", {
-        params: {...nextFilters, id: currentUser.id},
+        params: {...nextFilters, id: currentUser?.id || ''},
     }).then((result) => {
       setListings(result.data.result);
       setActiveFilterCount([

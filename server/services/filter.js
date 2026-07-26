@@ -325,6 +325,22 @@ async function filteredListings(filters) {
     let guestGender;
     let guestAge;
     let userGuestPreferences;
+
+    // If no user ID provided (unauthenticated), return all listings without preference filtering
+    if (!userId || userId === '') {
+        const allUsers = await db.collection("users").find({}).toArray();
+        const listings = await db.collection("listings").find({ frontendId: { $exists: true } }).toArray();
+        for (const listing of listings) {
+            const host = allUsers.find((u) => u._id.toString() === listing.hostId.toString());
+            listing.host = host ? [host] : [];
+            if (host) {
+                result.push({ "listing": listing, "score": 0 });
+            }
+        }
+        const sortedResult = result.sort((a, b) => b.score - a.score).map((r) => r.listing);
+        return sortedResult;
+    }
+
     await db.collection("users").findOne({
         _id: toObjectId(userId)
     }).then((user) => {

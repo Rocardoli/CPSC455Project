@@ -73,9 +73,9 @@ export default function Header() {
 
   const navItems = [
     { label: 'Browse', path: '/browse', icon: <Search /> },
-    { label: 'Bookings', path: '/bookings', icon: <EventNote /> },
-    { label: 'Past Stays', path: '/stays', icon: <History /> },
-  ];
+    { label: 'Bookings', path: '/bookings', icon: <EventNote />, auth: true },
+    { label: 'Past Stays', path: '/stays', icon: <History />, auth: true },
+  ].filter(item => !item.auth || isAuthenticated);
 
   const isActive = (path) => location.pathname === path;
 
@@ -118,18 +118,22 @@ export default function Header() {
             </ListItemButton>
           </ListItem>
         )}
-        <ListItem disablePadding>
-          <ListItemButton component={Link} to={`/profile/${currentUser?.id}`} onClick={handleDrawerToggle}>
-            <ListItemIcon><Person /></ListItemIcon>
-            <ListItemText primary="My Profile" />
-          </ListItemButton>
-        </ListItem>
-        <ListItem disablePadding>
-          <ListItemButton component={Link} to="/settings" onClick={handleDrawerToggle}>
-            <ListItemIcon><Settings /></ListItemIcon>
-            <ListItemText primary="Settings" />
-          </ListItemButton>
-        </ListItem>
+        {isAuthenticated && currentUser && (
+          <ListItem disablePadding>
+            <ListItemButton component={Link} to={`/profile/${currentUser?.id}`} onClick={handleDrawerToggle}>
+              <ListItemIcon><Person /></ListItemIcon>
+              <ListItemText primary="My Profile" />
+            </ListItemButton>
+          </ListItem>
+        )}
+        {isAuthenticated && currentUser && (
+          <ListItem disablePadding>
+            <ListItemButton component={Link} to="/settings" onClick={handleDrawerToggle}>
+              <ListItemIcon><Settings /></ListItemIcon>
+              <ListItemText primary="Settings" />
+            </ListItemButton>
+          </ListItem>
+        )}
         <ListItem disablePadding>
           <ListItemButton onClick={toggleTheme}>
             <ListItemIcon>{mode === 'dark' ? <LightMode /> : <DarkMode />}</ListItemIcon>
