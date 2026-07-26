@@ -96,12 +96,6 @@ export default function Header() {
         </Box>
       )}
       <List>
-        <ListItem disablePadding>
-          <ListItemButton component={Link} to="/" onClick={handleDrawerToggle} selected={isActive('/')}>
-            <ListItemIcon><Home /></ListItemIcon>
-            <ListItemText primary="Home" />
-          </ListItemButton>
-        </ListItem>
         {navItems.map((item) => (
           <ListItem key={item.path} disablePadding>
             <ListItemButton component={Link} to={item.path} onClick={handleDrawerToggle} selected={isActive(item.path)}>
@@ -149,7 +143,7 @@ export default function Header() {
       <AppBar position="sticky" color="default" elevation={0} className="header">
         <Toolbar sx={{ maxWidth: 'var(--max-width)', width: '100%', mx: 'auto', px: { xs: 2, md: 3 } }}>
           {/* Logo */}
-          <Link to="/" className="header-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+          <Link to={isAuthenticated && currentUser ? "/browse" : "/"} className="header-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
             <svg width="28" height="20" viewBox="0 0 28 20" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ marginRight: '8px', display: 'inline-block', verticalAlign: 'middle' }}>
               <rect x="4" y="2" width="20" height="10" rx="3" fill="#FF5A00" />
               <rect x="1" y="8" width="4" height="9" rx="2" fill="#D44B00" />
@@ -218,19 +212,6 @@ export default function Header() {
             <IconButton onClick={toggleTheme} size="small" sx={{ color: 'text.secondary' }}>
               {mode === 'dark' ? <LightMode fontSize="small" /> : <DarkMode fontSize="small" />}
             </IconButton>
-
-            {isAuthenticated && currentUser && (
-              <Button
-                variant={isAdminMode ? 'contained' : 'outlined'}
-                color={isAdminMode ? 'secondary' : 'inherit'}
-                size="small"
-                startIcon={<AdminPanelSettings />}
-                onClick={handleAdminModeToggle}
-                sx={{ borderRadius: 'var(--radius-full)' }}
-              >
-                {isAdminMode ? 'Admin On' : 'Admin'}
-              </Button>
-            )}
 
             {/* {!isMobile && <DevUserSwitcher />} */}
 

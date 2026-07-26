@@ -486,58 +486,74 @@ async function updateBookingStatus(bookingId, actorId, newStatus) {
 
 function checkPreferences(guest, hostPreferences) {
     let result = [];
-    if ((guest.age < hostPreferences.ageRange[0]) || (guest.age > hostPreferences.ageRange[1])) {
+    if (!guest || !hostPreferences || !hostPreferences.weight) {
+        return result;
+    }
+
+    const guestFirstName = guest.firstName || guest.firstname || '';
+    const guestLastName = guest.lastName || guest.lastname || '';
+    const guestName = `${guestFirstName} ${guestLastName}`.trim() || guest.name || 'Guest';
+
+    const guestAge = guest.dateOfBirth ? (new Date().getFullYear() - new Date(guest.dateOfBirth).getFullYear()) : (guest.age || 20);
+    const ageRange = hostPreferences.ageRange || [18, 40];
+
+    if ((guestAge < ageRange[0]) || (guestAge > ageRange[1])) {
         if (hostPreferences.weight.ageRange == Weight.REQUIRED) {
             result.push({
                 weight: Weight.REQUIRED,
-                message: `${guest.firstname} ${guest.lastname} does not meet your required age range preference.`
+                message: `${guestName} does not meet your required age range preference.`
             });
         } else if (hostPreferences.weight.ageRange == Weight.PREFERRED) {
             result.push({
                 weight: Weight.PREFERRED,
-                message: `${guest.firstname} ${guest.lastname} does not meet your preferred age range.`
+                message: `${guestName} does not meet your preferred age range.`
             });
         }
     }
-    if ((hostPreferences.genderPreference != "Any")) {
-        if (hostPreferences.genderPreference != guest.gender) {
+
+    if (hostPreferences.genderPreference && hostPreferences.genderPreference !== "Any") {
+        if (hostPreferences.genderPreference !== guest.gender) {
             if (hostPreferences.weight.gender == Weight.REQUIRED) {
                 result.push({
                     weight: Weight.REQUIRED,
-                    message: `${guest.firstname} ${guest.lastname} does not meet your required gender preference.`
+                    message: `${guestName} does not meet your required gender preference.`
                 });
             } else if (hostPreferences.weight.gender == Weight.PREFERRED) {
                 result.push({
                     weight: Weight.PREFERRED,
-                    message: `${guest.firstname} ${guest.lastname} does not meet your preferred gender.`
+                    message: `${guestName} does not meet your preferred gender.`
                 });
             }
         }
     }
-    if ((!guest.languages.some(item => hostPreferences.languages.includes(item))) && 
-        (hostPreferences.languages.length != 0)) {
+
+    const guestLangs = Array.isArray(guest.languages) ? guest.languages : [];
+    const hostLangs = Array.isArray(hostPreferences.languages) ? hostPreferences.languages : [];
+    if (hostLangs.length > 0 && !guestLangs.some(item => hostLangs.includes(item))) {
         if (hostPreferences.weight.language == Weight.REQUIRED) {
             result.push({
                 weight: Weight.REQUIRED,
-                message: `${guest.firstname} ${guest.lastname} does not meet your required language preference.`
+                message: `${guestName} does not meet your required language preference.`
             });
         } else if (hostPreferences.weight.language == Weight.PREFERRED) {
             result.push({
                 weight: Weight.PREFERRED,
-                message: `${guest.firstname} ${guest.lastname} does not meet your preferred language.`
+                message: `${guestName} does not meet your preferred language.`
             });
         }
     }
-    if (guest.guestRating < hostPreferences.minRating) {
+
+    const guestRating = guest.guestRating !== undefined ? guest.guestRating : (guest.rating || 5.0);
+    if (hostPreferences.minRating && guestRating < hostPreferences.minRating) {
         if (hostPreferences.weight.minRating == Weight.REQUIRED) {
             result.push({
                 weight: Weight.REQUIRED,
-                message: `${guest.firstname} ${guest.lastname} does not meet your required guest rating preference.`
+                message: `${guestName} does not meet your required guest rating preference.`
             });
         } else if (hostPreferences.weight.minRating == Weight.PREFERRED) {
             result.push({
                 weight: Weight.PREFERRED,
-                message: `${guest.firstname} ${guest.lastname} does not meet your preferred guest rating.`
+                message: `${guestName} does not meet your preferred guest rating.`
             });
         }
     } 
