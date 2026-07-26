@@ -49,7 +49,8 @@ function checkHostPreferences(host, guestAge, guestLanguages, guestRating, guest
 function checkUserPreferences(host, listing, userGuestPreferences) {
     // Check User Preferences
     let filterScore = 0;
-    if ((host.age < userGuestPreferences.ageRange[0]) || (host.age > userGuestPreferences.ageRange[1])) {
+    const hostAge = calculateAge(host.dateOfBirth);
+    if ((hostAge < userGuestPreferences.ageRange[0]) || (hostAge > userGuestPreferences.ageRange[1])) {
         if (userGuestPreferences.weight.ageRange == Weight.REQUIRED) {
             return {
                 valid: false,
@@ -330,7 +331,7 @@ async function filteredListings(filters) {
         guestLanguages = user.languages;
         guestRating = user.guestRating;
         guestGender = user.gender;
-        guestAge = user.age;
+        guestAge = user.dateOfBirth ? calculateAge(user.dateOfBirth) : null;
         userGuestPreferences = user.preferences.guest;
     });
 
