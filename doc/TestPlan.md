@@ -194,7 +194,11 @@ Expected result:
 18. Set min stay days to 1, observe results
 19. Clear and set check in to Nov 14 2026 and check out to Nov 16 2026
 20. Observe listings.
-21. Repeat with weights set to Preferred and observe ordering.
+21. Clear and set age range to 25-30
+22. Observe listings.
+23. Clear and set amenities to "Wifi" and "Heating"
+24. Observe listings.
+25. Repeat with weights set to Preferred and observe ordering.
 
 ### E2E Test 9: Booking Requests With Host Preferences
 
