@@ -14,7 +14,7 @@ import { useAuth } from '../../context/AuthContext';
 import { verifyEmailDomain, verifyReferralCode } from '../../api/authApi';
 import './Signup.css';
 
-const steps = ['Account', 'Referral', 'Verify Email', 'Profile Setup'];
+const steps = ['Account', 'Referral', 'Profile Setup'];
 
 const LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese', 'Arabic'];
 
@@ -80,8 +80,9 @@ export default function Signup() {
     } else if (activeStep === 1) {
       if (!form.referralCode.trim()) newErrors.referralCode = 'Referral code required';
     } else if (activeStep === 2) {
-      if (!form.verificationCode.trim()) newErrors.verificationCode = 'Enter verification code';
-      else if (form.verificationCode.length !== 6 || !/^\d+$/.test(form.verificationCode)) newErrors.verificationCode = 'Must be 6 digits';
+      if (!form.bio.trim()) newErrors.bio = 'Bio is required';
+      if (!form.gender) newErrors.gender = 'Please select a gender';
+      if (!form.languages || form.languages.length === 0) newErrors.languages = 'Select at least one language';
     }
     return newErrors;
   };
@@ -245,33 +246,6 @@ export default function Signup() {
         return (
           <Fade in timeout={400}>
             <Box className="signup-step">
-              <Typography variant="h4" fontWeight={700} gutterBottom>Verify your email</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                We've sent a 6-digit code to
-              </Typography>
-              <Typography variant="subtitle1" fontWeight={600} color="primary.main" sx={{ mb: 3 }}>
-                {form.email}
-              </Typography>
-              <TextField
-                id="signup-verificationCode" fullWidth label="Verification Code" value={form.verificationCode}
-                onChange={handleChange('verificationCode')} error={!!errors.verificationCode} helperText={errors.verificationCode}
-                placeholder="000000"
-                inputProps={{ maxLength: 6, style: { textAlign: 'center', letterSpacing: 8, fontSize: '1.5rem', fontWeight: 700 } }}
-              />
-              <Typography variant="caption" color="text.secondary" sx={{ mt: 2, display: 'block', textAlign: 'center' }}>
-                Didn't receive the code? <Button size="small" sx={{ textTransform: 'none' }}>Resend</Button>
-              </Typography>
-              <Alert severity="info" sx={{ mt: 2 }}>
-                For demo purposes, any 6-digit number will work.
-              </Alert>
-            </Box>
-          </Fade>
-        );
-
-      case 3:
-        return (
-          <Fade in timeout={400}>
-            <Box className="signup-step">
               <Typography variant="h4" fontWeight={700} gutterBottom>Set up your profile</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
                 Tell the community about yourself
@@ -292,31 +266,34 @@ export default function Signup() {
                 </Box>
               </Box>
               <TextField
-                id="signup-bio" fullWidth multiline rows={3} label="Bio" value={form.bio}
+                id="signup-bio" fullWidth multiline rows={3} label="Bio *" value={form.bio}
                 onChange={handleChange('bio')} placeholder="Tell hosts and guests about yourself..."
+                error={!!errors.bio} helperText={errors.bio}
                 sx={{ mb: 2 }}
               />
               <Box sx={{ display: 'flex', gap: 2, mb: 2 }}>
-                <FormControl fullWidth>
-                  <InputLabel>Gender</InputLabel>
-                  <Select id="signup-gender" value={form.gender} onChange={handleChange('gender')} label="Gender">
+                <FormControl fullWidth error={!!errors.gender}>
+                  <InputLabel>Gender *</InputLabel>
+                  <Select id="signup-gender" value={form.gender} onChange={handleChange('gender')} label="Gender *">
                     <MenuItem value="Male">Male</MenuItem>
                     <MenuItem value="Female">Female</MenuItem>
                     <MenuItem value="Non-binary">Non-binary</MenuItem>
                     <MenuItem value="Prefer not to say">Prefer not to say</MenuItem>
                   </Select>
+                  {errors.gender && <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>{errors.gender}</Typography>}
                 </FormControl>
                 <TextField
-                  id="signup-dob" fullWidth type="date" label="Date of Birth" value={form.dateOfBirth}
-                  onChange={handleChange('dateOfBirth')} InputLabelProps={{ shrink: true }}
+                  id="signup-dob" fullWidth type="date" value={form.dateOfBirth}
+                  onChange={handleChange('dateOfBirth')}
+                  error={!!errors.dateOfBirth} helperText={errors.dateOfBirth}
                 />
               </Box>
-              <FormControl fullWidth>
-                <InputLabel>Languages</InputLabel>
+              <FormControl fullWidth error={!!errors.languages}>
+                <InputLabel>Languages *</InputLabel>
                 <Select
                   id="signup-languages" multiple value={form.languages}
-                  onChange={(e) => setForm({ ...form, languages: e.target.value })}
-                  input={<OutlinedInput label="Languages" />}
+                  onChange={(e) => { setForm({ ...form, languages: e.target.value }); if (errors.languages) setErrors({ ...errors, languages: '' }); }}
+                  input={<OutlinedInput label="Languages *" />}
                   renderValue={(selected) => (
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
                       {selected.map((val) => <Chip key={val} label={val} size="small" />)}
@@ -327,6 +304,7 @@ export default function Signup() {
                     <MenuItem key={lang} value={lang}>{lang}</MenuItem>
                   ))}
                 </Select>
+                {errors.languages && <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>{errors.languages}</Typography>}
               </FormControl>
             </Box>
           </Fade>

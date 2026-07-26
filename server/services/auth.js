@@ -106,6 +106,18 @@ async function signUpUser(userData) {
     throw new Error("Missing required signup fields");
   }
 
+  if (!bio || !bio.trim()) {
+    throw new Error("Bio is required");
+  }
+
+  if (!gender) {
+    throw new Error("Gender is required");
+  }
+
+  if (!languages || !Array.isArray(languages) || languages.length === 0) {
+    throw new Error("At least one language is required");
+  }
+
   // 1. Verify email domain
   const emailCheck = await verifyEmailDomain(email);
   if (!emailCheck.isValid) {
