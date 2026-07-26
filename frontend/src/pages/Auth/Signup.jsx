@@ -4,17 +4,17 @@ import {
   Box, Typography, TextField, Button, Stepper, Step, StepLabel,
   Avatar, Chip, Paper, InputAdornment, IconButton, Select,
   MenuItem, FormControl, InputLabel, OutlinedInput,
-  Alert, Fade, CircularProgress,
+  Alert, Fade, CircularProgress, Switch, FormControlLabel, Slider
 } from '@mui/material';
 import {
   Visibility, VisibilityOff, CheckCircle, Error as ErrorIcon,
-  ArrowBack, ArrowForward, CloudUpload,
+  ArrowBack, ArrowForward, CloudUpload, Shield as PrivacyIcon
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { verifyEmailDomain, verifyReferralCode } from '../../api/authApi';
 import './Signup.css';
 
-const steps = ['Account', 'Referral', 'Profile Setup'];
+const steps = ['Account', 'Referral', 'Profile Setup', 'Privacy & Visibility'];
 
 const LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese', 'Arabic'];
 
@@ -33,6 +33,18 @@ export default function Signup() {
     referralCode: '', verificationCode: '',
     bio: '', gender: '', dateOfBirth: '', languages: [],
     profilePicture: '',
+    privacy: {
+      profileVisibility: 'public',
+      showLastActive: true,
+      showUniversity: true,
+      locationPrecision: 1,
+      showInstagram: true,
+      showFacebook: false,
+      showLinkedin: true,
+      showWhatsapp: true,
+      showPhone: false,
+      showEmail: true,
+    },
   });
 
   const isEduEmail = (email) => /\.(edu|ca|ac\.\w+)$/i.test(email);
@@ -65,6 +77,17 @@ export default function Signup() {
   const handleChange = (field) => (e) => {
     setForm({ ...form, [field]: e.target.value });
     if (errors[field]) setErrors({ ...errors, [field]: '' });
+  };
+
+  const handlePrivacyToggle = (field) => (e) => {
+    const val = e.target.checked !== undefined ? e.target.checked : e.target.value;
+    setForm((prev) => ({
+      ...prev,
+      privacy: {
+        ...prev.privacy,
+        [field]: val,
+      },
+    }));
   };
 
   const validateLocalStep = () => {
@@ -306,6 +329,125 @@ export default function Signup() {
                 </Select>
                 {errors.languages && <Typography variant="caption" color="error" sx={{ mt: 0.5, ml: 1.5 }}>{errors.languages}</Typography>}
               </FormControl>
+            </Box>
+          </Fade>
+        );
+
+      case 3:
+        return (
+          <Fade in timeout={400}>
+            <Box className="signup-step">
+              <Typography variant="h4" fontWeight={700} gutterBottom sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PrivacyIcon color="primary" /> Privacy & Visibility
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Control how your profile and contact information are shared with other members.
+              </Typography>
+              {errors.submit && (
+                <Alert severity="error" sx={{ mb: 2 }}>{errors.submit}</Alert>
+              )}
+
+              <Box sx={{ mb: 3 }}>
+                <FormControl fullWidth size="small">
+                  <InputLabel id="signup-visibility-label">Profile Visibility</InputLabel>
+                  <Select
+                    labelId="signup-visibility-label"
+                    id="signup-visibility"
+                    value={form.privacy.profileVisibility}
+                    label="Profile Visibility"
+                    onChange={(e) => handlePrivacyToggle('profileVisibility')(e)}
+                  >
+                    <MenuItem value="public">Public</MenuItem>
+                    <MenuItem value="verified">Verified Users Only</MenuItem>
+                  </Select>
+                </FormControl>
+              </Box>
+
+              <Paper elevation={0} sx={{ p: 2, mb: 3, borderRadius: 2, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
+                  Profile Activity
+                </Typography>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-last-active"
+                        checked={form.privacy.showLastActive}
+                        onChange={handlePrivacyToggle('showLastActive')}
+                      />
+                    }
+                    label="Show Last Active Status"
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-university"
+                        checked={form.privacy.showUniversity}
+                        onChange={handlePrivacyToggle('showUniversity')}
+                      />
+                    }
+                    label="Show University"
+                  />
+                </Box>
+              </Paper>
+
+              <Paper elevation={0} sx={{ p: 2, borderRadius: 2, border: '1px solid', borderColor: 'divider', bgcolor: 'background.paper' }}>
+                <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
+                  Social & Contact Details Visibility
+                </Typography>
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-email"
+                        checked={form.privacy.showEmail}
+                        onChange={handlePrivacyToggle('showEmail')}
+                      />
+                    }
+                    label="Show Email Address"
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-phone"
+                        checked={form.privacy.showPhone}
+                        onChange={handlePrivacyToggle('showPhone')}
+                      />
+                    }
+                    label="Show Phone Number"
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-instagram"
+                        checked={form.privacy.showInstagram}
+                        onChange={handlePrivacyToggle('showInstagram')}
+                      />
+                    }
+                    label="Show Instagram"
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-linkedin"
+                        checked={form.privacy.showLinkedin}
+                        onChange={handlePrivacyToggle('showLinkedin')}
+                      />
+                    }
+                    label="Show LinkedIn"
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        id="signup-privacy-whatsapp"
+                        checked={form.privacy.showWhatsapp}
+                        onChange={handlePrivacyToggle('showWhatsapp')}
+                      />
+                    }
+                    label="Show WhatsApp"
+                  />
+                </Box>
+              </Paper>
             </Box>
           </Fade>
         );

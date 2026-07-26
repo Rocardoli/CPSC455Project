@@ -188,7 +188,11 @@ async function signUpUser(userData) {
     facebook: userData.facebook || `${firstName.toLowerCase()}.${lastName.toLowerCase()}`,
     linkedin: userData.linkedin || `${firstName.toLowerCase()}-${lastName.toLowerCase()}`,
     whatsapp: userData.whatsapp || "",
-    privacy: {
+    privacy: userData.privacy || {
+      profileVisibility: 'public',
+      showLastActive: true,
+      showUniversity: true,
+      locationPrecision: 1,
       showInstagram: true,
       showFacebook: false,
       showLinkedin: true,
