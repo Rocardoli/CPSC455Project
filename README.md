@@ -37,6 +37,10 @@ Users can browse and filter lodging listings, create their own listings, submit 
 ## Milestone 4
 
 
+## XSS Security Assessment
+
+- https://drive.google.com/file/d/1vzdetsTjlve5OwfYl_VD5guD5pdUaPg1/view?usp=drive_link
+
 
 ## Docker Instructions
 
