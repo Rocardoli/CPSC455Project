@@ -34,7 +34,7 @@ Users can browse and filter lodging listings, create their own listings, submit 
 
 
 
-## Milestone 3
+## Milestone 4
 
 
 
@@ -112,13 +112,13 @@ team09/
 
 
 
-2. Switch to the `Milestone3` branch:
+2. Switch to the `Milestone4` branch:
 
 
 
 ```bash
 
-git checkout Milestone3
+git checkout Milestone4
 
 ```
 
@@ -184,17 +184,17 @@ docker compose up --build
 
 
 
-## Milestone 3 Documentation
+## Milestone 4 Documentation
 
 
 
-Detailed descriptions of the implemented Milestone 3 features, seeded test accounts, login credentials, and referral codes are available in:
+Detailed descriptions of the implemented Milestone 4 features, seeded test accounts, login credentials, and referral codes are available in:
 
 
 
 ```text
 
-doc/Milestone 3 Functionality.md
+doc/Milestone 4 Functionality.md
 
 ```
 
