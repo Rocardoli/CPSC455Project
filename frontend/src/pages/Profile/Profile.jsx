@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import dayjs from 'dayjs';
+import axios from "axios";
 import {
   Box,
   Typography,
@@ -229,6 +230,13 @@ function isHostReview(review) {
   return review.reviewType === 'guest-to-host';
 }
 
+async function getUserData(userId) {
+  const r = await axios.get("http://localhost:8080/api/user/data", {
+    params: { id: userId },
+  });
+  return normalizeProfileUser(r.data);
+}
+
 export default function Profile() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -251,21 +259,39 @@ export default function Profile() {
       currentUserId === frontendProfileId ||
       currentUserId === mappedDatabaseId;
 
-  const user = useMemo(function() {
-    // 自己的 Profile 优先使用登录后从 MongoDB 返回的数据
-    if (isOwnProfile && currentUser) {
-      return normalizeProfileUser(currentUser);
+  const [user, setUser] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadProfile() {
+      if (isOwnProfile && currentUser) {
+        const profile = normalizeProfileUser(currentUser);
+        if (!cancelled) {
+          setUser(profile);
+        }
+        return;
+      }
+
+      try {
+        const profile = await getUserData(mappedDatabaseId);
+        if (!cancelled) {
+          setUser(profile);
+        }
+      } catch (error) {
+        console.error('Could not load profile', error);
+        if (!cancelled) {
+          setUser(null);
+        }
+      }
     }
 
-    // 其他旧 mock profiles 继续使用 mockData
-    const mockUser = getUserById(frontendProfileId);
+    loadProfile();
 
-    return normalizeProfileUser(mockUser);
-  }, [
-    isOwnProfile,
-    currentUser,
-    frontendProfileId
-  ]);
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUser, id, isOwnProfile]);
 
   // State
   const [mainTab, setMainTab] = useState(0);
@@ -275,24 +301,50 @@ export default function Profile() {
 
   // Edit form state
   const [editForm, setEditForm] = useState({
-    firstName: user?.firstName || '',
-    lastName: user?.lastName || '',
-    bio: user?.bio || '',
-    gender: user?.gender || '',
-    languages: user?.languages?.join(', ') || '',
-    instagram: user?.instagram || '',
-    facebook: user?.facebook || '',
-    linkedin: user?.linkedin || '',
-    whatsapp: user?.whatsapp || '',
-    phoneNumber: user?.phoneNumber || '',
-    email: user?.email || '',
-    showInstagram: user?.privacy?.showInstagram ?? true,
-    showFacebook: user?.privacy?.showFacebook ?? false,
-    showLinkedin: user?.privacy?.showLinkedin ?? true,
-    showWhatsapp: user?.privacy?.showWhatsapp ?? true,
-    showPhone: user?.privacy?.showPhone ?? false,
-    showEmail: user?.privacy?.showEmail ?? true,
+    firstName: '',
+    lastName: '',
+    bio: '',
+    gender: '',
+    languages: '',
+    instagram: '',
+    facebook: '',
+    linkedin: '',
+    whatsapp: '',
+    phoneNumber: '',
+    email: '',
+    showInstagram: true,
+    showFacebook: false,
+    showLinkedin: true,
+    showWhatsapp: true,
+    showPhone: false,
+    showEmail: true,
   });
+
+  useEffect(() => {
+    if (!user) {
+      return;
+    }
+
+    setEditForm({
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      bio: user.bio || '',
+      gender: user.gender || '',
+      languages: Array.isArray(user.languages) ? user.languages.join(', ') : '',
+      instagram: user.instagram || '',
+      facebook: user.facebook || '',
+      linkedin: user.linkedin || '',
+      whatsapp: user.whatsapp || '',
+      phoneNumber: user.phoneNumber || '',
+      email: user.email || '',
+      showInstagram: user.privacy?.showInstagram ?? true,
+      showFacebook: user.privacy?.showFacebook ?? false,
+      showLinkedin: user.privacy?.showLinkedin ?? true,
+      showWhatsapp: user.privacy?.showWhatsapp ?? true,
+      showPhone: user.privacy?.showPhone ?? false,
+      showEmail: user.privacy?.showEmail ?? true,
+    });
+  }, [user]);
 
   // Data
   const mockListings = useMemo(() => getListingsByHost(frontendProfileId), [frontendProfileId]);
@@ -324,43 +376,21 @@ export default function Profile() {
   const guestReviews = reviewsForUser.filter(isGuestReview);
   const hostReviews = reviewsForUser.filter(isHostReview);
 
-  if (!user) {
-    return (
-      <Box className="profile-page">
-        <Box className="empty-state">
-          <PersonOutline sx={{ fontSize: 80 }} className="empty-state-icon" />
-          <Typography variant="h5" sx={{ mb: 1 }}>User not found</Typography>
-          <Typography className="empty-state-text">
-            The user you\'re looking for doesn\'t exist.
-          </Typography>
-          <Button
-            id="profile-back-home-btn"
-            variant="contained"
-            onClick={() => navigate('/')}
-            sx={{ mt: 3 }}
-          >
-            Go Home
-          </Button>
-        </Box>
-      </Box>
-    );
-  }
-
   const guestRating = userRatings
       ? userRatings.guestRating
-      : user.guestRating;
+      : user?.guestRating ?? 0;
 
   const guestReviewCount = userRatings
       ? userRatings.guestRatingCount
-      : user.guestReviewCount;
+      : user?.guestReviewCount ?? 0;
 
   const hostRating = userRatings
       ? userRatings.hostRating
-      : user.hostRating;
+      : user?.hostRating ?? 0;
 
   const hostReviewCount = userRatings
       ? userRatings.hostRatingCount
-      : user.hostReviewCount;
+      : user?.hostReviewCount ?? 0;
 
 
   const handleStartEdit = () => {
@@ -369,7 +399,7 @@ export default function Profile() {
       lastName: user.lastName,
       bio: user.bio,
       gender: user.gender,
-      languages: user.languages.join(', '),
+      languages: Array.isArray(user.languages) ? user.languages.join(', ') : '',
       instagram: user.instagram || '',
       facebook: user.facebook || '',
       linkedin: user.linkedin || '',
@@ -420,17 +450,39 @@ export default function Profile() {
   };
 
   const verificationItems = [
-    { key: 'email', label: 'Email', icon: <Email fontSize="small" />, verified: user.verified.email },
-    { key: 'university', label: 'University', icon: <School fontSize="small" />, verified: user.verified.university },
-    { key: 'phone', label: 'Phone', icon: <Phone fontSize="small" />, verified: user.verified.phone },
+    { key: 'email', label: 'Email', icon: <Email fontSize="small" />, verified: user?.verified?.email },
+    { key: 'university', label: 'University', icon: <School fontSize="small" />, verified: user?.verified?.university },
+    { key: 'phone', label: 'Phone', icon: <Phone fontSize="small" />, verified: user?.verified?.phone },
   ];
 
   const hasStayRequest = useMemo(() => {
-    if (!currentUser || isOwnProfile) return false;
+    if (!currentUser || isOwnProfile || !user) return false;
     return bookings.some(
       (b) => b.hostId === currentUser.id && b.guestId === user.id && (b.status === 'pending' || b.status === 'approved')
     );
-  }, [currentUser, user.id, isOwnProfile]);
+  }, [currentUser, user?.id, isOwnProfile]);
+
+  if (!user) {
+    return (
+      <Box className="profile-page">
+        <Box className="empty-state">
+          <PersonOutline sx={{ fontSize: 80 }} className="empty-state-icon" />
+          <Typography variant="h5" sx={{ mb: 1 }}>User not found</Typography>
+          <Typography className="empty-state-text">
+            The user you\'re looking for doesn\'t exist.
+          </Typography>
+          <Button
+            id="profile-back-home-btn"
+            variant="contained"
+            onClick={() => navigate('/')}
+            sx={{ mt: 3 }}
+          >
+            Go Home
+          </Button>
+        </Box>
+      </Box>
+    );
+  }
 
   return (
     <Box className="profile-page">
@@ -452,7 +504,7 @@ export default function Profile() {
             >
               {user.firstName[0]}
             </Avatar>
-            {user.verified.university && (
+            {user.verified?.university && (
               <div className="verified-ring">
                 <VerifiedIcon sx={{ fontSize: 16, color: '#fff' }} />
               </div>
@@ -487,7 +539,7 @@ export default function Profile() {
           <div className="profile-university">
             <School sx={{ fontSize: 18 }} />
             <span>{user.university}</span>
-            {user.verified.university && (
+            {user.verified?.university && (
               <Chip
                 icon={<VerifiedIcon sx={{ fontSize: 14 }} />}
                 label="Verified Student"
