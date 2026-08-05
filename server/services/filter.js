@@ -70,7 +70,7 @@ function checkUserPreferences(host, listing, userGuestPreferences) {
             if (userGuestPreferences.weight.amenities == Weight.REQUIRED) {
                 return {
                     valid: false,
-                    score: filterScore
+                    score: 0
                 };
             }
         } else {
