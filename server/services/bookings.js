@@ -431,7 +431,7 @@ async function updateBookingStatus(bookingId, actorId, newStatus) {
             .find({
                 listingId: booking.listingId,
                 _id: { $ne: booking._id },
-                status: { $in: ["approved", "completed"] }
+                status: "approved"
             })
             .toArray();
 
