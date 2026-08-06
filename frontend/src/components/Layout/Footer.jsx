@@ -9,7 +9,7 @@ export default function Footer() {
     {
       title: 'CouchMe',
       links: [
-        { label: 'About', path: '/about' },
+        { label: 'About', path: '/' },
         { label: 'How it works', path: '/' },
         { label: 'Safety', path: '/' },
         { label: 'Careers', path: '/' },
@@ -53,13 +53,14 @@ export default function Footer() {
       }}
     >
       <Box sx={{ maxWidth: 'var(--max-width)', mx: 'auto', px: { xs: 2, md: 3 }, py: 6 }}>
-        <Grid container spacing={4}>
+        {/* <Grid container spacing={4}>
           {footerLinks.map((section) => (
             <Grid size={{ xs: 6, sm: 3 }} key={section.title}>
               <Typography variant="subtitle2" fontWeight={700} gutterBottom>
                 {section.title}
               </Typography>
               {section.links.map((link) => (
+                <>
                 <MuiLink
                   key={link.label}
                   component={Link}
@@ -76,12 +77,14 @@ export default function Footer() {
                 >
                   {link.label}
                 </MuiLink>
+                <br></br>
+                </>
               ))}
             </Grid>
           ))}
         </Grid>
 
-        <Divider sx={{ my: 4 }} />
+        <Divider sx={{ my: 4 }} /> */}
 
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 2 }}>
           <Box>

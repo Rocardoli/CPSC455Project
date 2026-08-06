@@ -433,7 +433,7 @@ export default function ListingDetail() {
               </Typography>
             </Box>
           </Box>
-          <Box sx={{ display: 'flex', gap: 1 }}>
+          {/* <Box sx={{ display: 'flex', gap: 1 }}>
             <Button
               id="listing-share-btn"
               startIcon={<ShareIcon />}
@@ -448,7 +448,7 @@ export default function ListingDetail() {
             >
               Share
             </Button>
-          </Box>
+          </Box> */}
         </Box>
 
         {/* ====== IMAGE GALLERY ====== */}

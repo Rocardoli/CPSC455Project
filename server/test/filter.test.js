@@ -35,8 +35,10 @@ describe("checkHostPreferences Tests", () => {
           "ageRange": "required",
           "minStay": "required",
           "language": "required",
-          "minRating": "required"
-        }
+          "minRating": "required",
+          "amenities": "required"
+        },
+        amenities: [],
       }
     },
   };
@@ -411,12 +413,14 @@ describe("checkUserPreferences Tests", () => {
       "ageRange": "required",
       "minStay": "required",
       "language": "required",
-      "minRating": "required"
+      "minRating": "required",
+      "amenities": "required"
     },
+    "amenities": [],
   };
 
   const hostTemplate = {
-    "age": 20,
+    "dateOfBirth": "2006-01-01",
     "gender": "Male",
     "languages": [
       "English",
@@ -435,80 +439,81 @@ describe("checkUserPreferences Tests", () => {
           "$date": "2026-10-04T00:00:00.000Z"
         }
       }
-    ]
+    ],
+    amenities: []
   };
 
   describe("checkUserPreferences Age Range Tests", () => {
     it("should return true, middle, required", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
-      hostTemplate.age = 25;
+      hostTemplate.dateOfBirth = "2001-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, true);
       assert.equal(result.score, 0);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.ageRange = [18, 40];
     });
 
     it("should return true, upper, required", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
-      hostTemplate.age = 30;
+      hostTemplate.dateOfBirth = "1996-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, true);
       assert.equal(result.score, 0);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.ageRange = [18, 40];
     });
 
     it("should return true, lower, required", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, true);
       assert.equal(result.score, 0);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.ageRange = [18, 40];
     });
 
     it("should return false, over, required", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
-      hostTemplate.age = 31;
+      hostTemplate.dateOfBirth = "1993-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, false);
       assert.equal(result.score, 0);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.ageRange = [18, 40];
     });
 
     it("should return false, under, required", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
-      hostTemplate.age = 19;
+      hostTemplate.dateOfBirth = "2007-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, false);
       assert.equal(result.score, 0);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.ageRange = [18, 40];
     });
 
     it("should return true and 1, middle, preferred", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
       guestPreferenceTemplate.weight.ageRange = "preferred";
-      hostTemplate.age = 25;
+      hostTemplate.dateOfBirth = "2001-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, true);
       assert.equal(result.score, 1);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.weight.ageRange = "required";
       guestPreferenceTemplate.ageRange = [18, 40];
     });
@@ -516,13 +521,13 @@ describe("checkUserPreferences Tests", () => {
     it("should return true and 0, over, preferred", () => {
       guestPreferenceTemplate.ageRange = [20, 30];
       guestPreferenceTemplate.weight.ageRange = "preferred";
-      hostTemplate.age = 31;
+      hostTemplate.dateOfBirth = "1993-01-01";
 
       const result = checkUserPreferences(hostTemplate, listingTemplate, guestPreferenceTemplate);
       assert.equal(result.valid, true);
       assert.equal(result.score, 0);
 
-      hostTemplate.age = 20;
+      hostTemplate.dateOfBirth = "2006-01-01";
       guestPreferenceTemplate.weight.ageRange = "required";
       guestPreferenceTemplate.ageRange = [18, 40];
     });

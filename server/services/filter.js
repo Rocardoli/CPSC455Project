@@ -70,7 +70,7 @@ function checkUserPreferences(host, listing, userGuestPreferences) {
             if (userGuestPreferences.weight.amenities == Weight.REQUIRED) {
                 return {
                     valid: false,
-                    score: filterScore
+                    score: 0
                 };
             }
         } else {
@@ -312,6 +312,17 @@ function toObjectId(id) {
     return null;
 }
 
+function canStillBook(availability) {
+    const today = new Date();
+    for (let i = 0; i < availability.length; i++) {
+        const range = availability[i];
+        if (today <= range.end) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // For when the user uses the search functionality 
 async function filteredListings(filters) {
     // console.log(filters);
@@ -337,7 +348,7 @@ async function filteredListings(filters) {
                 result.push({ "listing": listing, "score": 0 });
             }
         }
-        const sortedResult = result.sort((a, b) => b.score - a.score).map((r) => r.listing);
+        const sortedResult = result.sort((a, b) => b.score - a.score).map((r) => r.listing).filter((listing) => canStillBook(listing.availability));
         return sortedResult;
     }
 
@@ -460,7 +471,7 @@ async function filteredListings(filters) {
             }
         })
     }
-    const sortedResult = result.sort((a, b) => b.score - a.score).map((r) => r.listing);
+    const sortedResult = result.sort((a, b) => b.score - a.score).map((r) => r.listing).filter((listing) => canStillBook(listing.availability));
     return sortedResult;
 }
 

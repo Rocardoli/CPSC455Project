@@ -38,6 +38,22 @@ async function getUserPreferences(userId) {
     return result.preferences;
 }
 
+async function setUserDetails(userId, updatedDetails) {
+    await db.collection("users").updateOne({
+        _id: toObjectId(userId)
+    },
+    {$set: {
+        firstName: updatedDetails.firstName,
+        lastName: updatedDetails.lastName,
+        firstname: updatedDetails.firstName,
+        lastname: updatedDetails.lastName,
+        bio: updatedDetails.bio,
+        gender: updatedDetails.gender,
+        languages: updatedDetails.languages
+    }});
+    return;
+}
+
 async function setUserGuestPreferences(userId, guestPreferences) {
     const gender = guestPreferences.gender;
     const ageRange = guestPreferences.ageRange;
@@ -90,4 +106,4 @@ async function setUserHostPreferences(userId, hostPreferences) {
     return;
 }
 
-module.exports = {getUserPreferences, setUserGuestPreferences, setUserHostPreferences, getUser}
+module.exports = {getUserPreferences, setUserGuestPreferences, setUserHostPreferences, getUser, setUserDetails};
