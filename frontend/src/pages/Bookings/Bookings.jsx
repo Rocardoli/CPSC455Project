@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Collapse } from 'react-collapse';
 import {
   Box,
   Typography,
@@ -132,6 +133,14 @@ export default function Bookings() {
 
 
   const databaseUserId = getDatabaseUserId(currentUser?.id);
+
+  const [isOpen, setIsOpen] = useState({
+      'pending': false,
+      'approved': false,
+      'completed': false,
+      'denied': false,
+      'cancelled': false,
+    });
 
 
   async function loadBookings() {
@@ -749,12 +758,37 @@ export default function Bookings() {
                     />
                   </Box>
 
-                  {items.map(function(booking) {
-                    return renderBookingCard(booking, isHost);
-                  })}
+                  <button
+                    onClick={() => setIsOpen({...isOpen, [status]: !isOpen[status]})}
+                    style={{
+                      padding: '10px 20px',
+                      backgroundColor: '#FF5A00',
+                      color: 'white',
+                      border: 'none',
+                      borderRadius: '4px',
+                      cursor: 'pointer',
+                      marginBottom: '10px'
+                    }}
+                  >
+                    {isOpen[status] ? 'Collapse' : 'Expand'}
+                  </button>
+
+                  <Collapse isOpened={isOpen[status]}>
+                    <div style={{
+                      padding: '20px',
+                      backgroundColor: '#f8f9fa',
+                      border: '1px solid #ddd',
+                      borderRadius: '4px'
+                    }}>
+                      {items.map(function(booking) {
+                        return renderBookingCard(booking, isHost);
+                      })}
+                    </div>
+                  </Collapse>
                 </Box>
             );
-          })}
+          }    
+          )}
 
           {!loading && bookings.length === 0 && (
               <Box sx={{ textAlign: 'center', py: 8 }}>

@@ -519,28 +519,6 @@ export default function Signup() {
             Already have an account?{' '}
             <Button component={Link} to="/login" size="small" sx={{ textTransform: 'none', fontWeight: 600 }}>Log in</Button>
           </Typography>
-          <Box sx={{ mt: 2, display: 'flex', justifyContent: 'center' }}>
-            <Button
-              variant="outlined"
-              color="secondary"
-              size="small"
-              disabled
-              sx={{
-                borderRadius: 'var(--radius-full)',
-                textTransform: 'none',
-                fontSize: '0.75rem',
-                fontWeight: 600,
-                px: 2,
-                py: 0.5,
-                '&.Mui-disabled': {
-                  color: 'var(--color-text-secondary)',
-                  borderColor: 'var(--color-border)',
-                }
-              }}
-            >
-              Link to Verification Guidelines
-            </Button>
-          </Box>
         </Box>
       </Box>
     </Box>

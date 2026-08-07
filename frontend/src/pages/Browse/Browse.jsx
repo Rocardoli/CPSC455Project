@@ -420,7 +420,9 @@ export default function Browse() {
           {/* Date Range */}
           {dateError && <Typography variant="caption" fontWeight={600} style={{color: "red"}}>Error: Check-in date must be before or on the same day as the check-out day.</Typography>}
           <Box>
-            <TextField type="date" label="Check-in" value={filters.checkIn} onChange={e => {setFilters({...filters, checkIn: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
+            <label>Check-in</label>
+            <br/>
+            <TextField type="date" value={filters.checkIn} onChange={e => {setFilters({...filters, checkIn: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
 
           <ToggleButtonGroup size="small" exclusive value={filters.checkInWeight} onChange={(e, v) => v && setFilters({...filters, checkInWeight: v})}>
@@ -429,7 +431,9 @@ export default function Browse() {
           </ToggleButtonGroup>
 
           <Box>
-            <TextField type="date" label="Check-out" value={filters.checkOut} onChange={e => {setFilters({...filters, checkOut: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
+            <label>Check-out</label>
+            <br/>
+            <TextField type="date" value={filters.checkOut} onChange={e => {setFilters({...filters, checkOut: e.target.value});} } InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
           </Box>
 
           <ToggleButtonGroup size="small" exclusive value={filters.checkOutWeight} onChange={(e, v) => v && setFilters({...filters, checkOutWeight: v})}>

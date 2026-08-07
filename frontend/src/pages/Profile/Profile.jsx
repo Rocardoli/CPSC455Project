@@ -27,6 +27,7 @@ import {
   FormControlLabel,
   Switch,
   InputAdornment,
+  OutlinedInput,
 } from '@mui/material';
 import {
   Edit,
@@ -77,6 +78,7 @@ import { getListingsByHost as getApiListingsByHost } from '../../api/listingApi'
 import { getListingImages } from '../../data/listingImages';
 
 import { getDatabaseUserId, getFrontendUserId } from '../../api/ratingIdMap';
+import { ALL_LANGUAGES } from '../../options';
 
 
 async function loadUserReviews(databaseUserId, setReviewsForUser) {
@@ -204,21 +206,6 @@ function normalizeProfileUser(profile) {
         new Date(),
 
     referralCode: profile.referralCode || '',
-
-    instagram: profile.instagram || '',
-    facebook: profile.facebook || '',
-    linkedin: profile.linkedin || '',
-    whatsapp: profile.whatsapp || '',
-
-    privacy: {
-      showInstagram: true,
-      showFacebook: false,
-      showLinkedin: true,
-      showWhatsapp: true,
-      showPhone: false,
-      showEmail: true,
-      ...(profile.privacy || {})
-    }
   };
 }
 
@@ -305,19 +292,7 @@ export default function Profile() {
     lastName: '',
     bio: '',
     gender: '',
-    languages: '',
-    instagram: '',
-    facebook: '',
-    linkedin: '',
-    whatsapp: '',
-    phoneNumber: '',
-    email: '',
-    showInstagram: true,
-    showFacebook: false,
-    showLinkedin: true,
-    showWhatsapp: true,
-    showPhone: false,
-    showEmail: true,
+    languages: [],
   });
 
   useEffect(() => {
@@ -330,19 +305,7 @@ export default function Profile() {
       lastName: user.lastName || '',
       bio: user.bio || '',
       gender: user.gender || '',
-      languages: Array.isArray(user.languages) ? user.languages.join(', ') : '',
-      instagram: user.instagram || '',
-      facebook: user.facebook || '',
-      linkedin: user.linkedin || '',
-      whatsapp: user.whatsapp || '',
-      phoneNumber: user.phoneNumber || '',
-      email: user.email || '',
-      showInstagram: user.privacy?.showInstagram ?? true,
-      showFacebook: user.privacy?.showFacebook ?? false,
-      showLinkedin: user.privacy?.showLinkedin ?? true,
-      showWhatsapp: user.privacy?.showWhatsapp ?? true,
-      showPhone: user.privacy?.showPhone ?? false,
-      showEmail: user.privacy?.showEmail ?? true,
+      languages: Array.isArray(user.languages) ? user.languages : [],
     });
   }, [user]);
 
@@ -399,19 +362,7 @@ export default function Profile() {
       lastName: user.lastName,
       bio: user.bio,
       gender: user.gender,
-      languages: Array.isArray(user.languages) ? user.languages.join(', ') : '',
-      instagram: user.instagram || '',
-      facebook: user.facebook || '',
-      linkedin: user.linkedin || '',
-      whatsapp: user.whatsapp || '',
-      phoneNumber: user.phoneNumber || '',
-      email: user.email || '',
-      showInstagram: user.privacy?.showInstagram ?? true,
-      showFacebook: user.privacy?.showFacebook ?? false,
-      showLinkedin: user.privacy?.showLinkedin ?? true,
-      showWhatsapp: user.privacy?.showWhatsapp ?? true,
-      showPhone: user.privacy?.showPhone ?? false,
-      showEmail: user.privacy?.showEmail ?? true,
+      languages: Array.isArray(user.languages) ? user.languages : [],
     });
     setIsEditing(true);
   };
@@ -420,28 +371,23 @@ export default function Profile() {
     setIsEditing(false);
   };
 
-  const handleSaveEdit = () => {
-    user.firstName = editForm.firstName;
-    user.lastName = editForm.lastName;
-    user.bio = editForm.bio;
-    user.gender = editForm.gender;
-    user.languages = editForm.languages.split(',').map(l => l.trim()).filter(Boolean);
-    user.instagram = editForm.instagram;
-    user.facebook = editForm.facebook;
-    user.linkedin = editForm.linkedin;
-    user.whatsapp = editForm.whatsapp;
-    user.phoneNumber = editForm.phoneNumber;
-    user.email = editForm.email;
-    user.privacy = {
-      showInstagram: editForm.showInstagram,
-      showFacebook: editForm.showFacebook,
-      showLinkedin: editForm.showLinkedin,
-      showWhatsapp: editForm.showWhatsapp,
-      showPhone: editForm.showPhone,
-      showEmail: editForm.showEmail,
-    };
-    setIsEditing(false);
-    setSnackbar({ open: true, message: 'Profile updated successfully!', severity: 'success' });
+  const handleSaveEdit = async () => {
+   await axios.put("http://localhost:8080/api/user/details", {
+        id: currentUserId,
+        firstName: editForm.firstName,
+        lastName: editForm.lastName,
+        bio: editForm.bio,
+        gender: editForm.gender,
+        languages: editForm.languages
+    }).then((response) => {
+      setIsEditing(false);
+      user.firstName = editForm.firstName;
+      user.lastName = editForm.lastName;
+      user.bio = editForm.bio;
+      user.gender = editForm.gender;
+      user.languages = editForm.languages.filter(Boolean);
+      setSnackbar({ open: true, message: 'Profile updated successfully!', severity: 'success' });
+    });
   };
 
   const handleCopyReferralCode = () => {
@@ -522,6 +468,7 @@ export default function Profile() {
                 onChange={(e) => setEditForm({ ...editForm, firstName: e.target.value })}
                 size="small"
                 sx={{ flex: 1, minWidth: 140 }}
+                required
               />
               <TextField
                 id="edit-last-name"
@@ -530,6 +477,7 @@ export default function Profile() {
                 onChange={(e) => setEditForm({ ...editForm, lastName: e.target.value })}
                 size="small"
                 sx={{ flex: 1, minWidth: 140 }}
+                required
               />
             </Box>
           ) : (
@@ -585,14 +533,19 @@ export default function Profile() {
                   <MenuItem value="Other">Other</MenuItem>
                 </Select>
               </FormControl>
-              <TextField
-                id="edit-languages"
-                label="Languages (comma separated)"
-                value={editForm.languages}
-                onChange={(e) => setEditForm({ ...editForm, languages: e.target.value })}
-                size="small"
-                sx={{ flex: 1, minWidth: 200 }}
-              />
+              <FormControl fullWidth>
+                <InputLabel>Languages</InputLabel>
+                <Select
+                  id="edit-languages"
+                  multiple value={editForm.languages}
+                  onChange={(e) => setEditForm({ ...editForm, languages: e.target.value })}
+                  input={<OutlinedInput label="Languages" />}
+                  renderValue={(sel) => <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>{sel.map(v => <Chip key={v} label={v} size="small" />)}</Box>}
+                  required
+                >
+                  {ALL_LANGUAGES.map(l => <MenuItem key={l} value={l}>{l}</MenuItem>)}
+                </Select>
+              </FormControl>
             </Box>
           ) : (
             <div className="profile-languages">
@@ -623,6 +576,7 @@ export default function Profile() {
                   color="primary"
                   startIcon={<Save />}
                   onClick={handleSaveEdit}
+                  disabled={!editForm.firstName || !editForm.lastName || !editForm.gender || editForm.languages.length === 0}
                 >
                   Save
                 </Button>
@@ -661,16 +615,9 @@ export default function Profile() {
               </>
             )
           ) : (
-            <Button
-              id="profile-contact-btn"
-              variant="contained"
-              startIcon={<Message />}
-              disabled
-              sx={{ opacity: 0.8 }}
-            >
-              Contact
-            </Button>
-          )}
+            <></>
+          )
+          }
         </div>
       </section>
 
@@ -726,7 +673,7 @@ export default function Profile() {
       </section>
 
       {/* ===== VERIFICATION BADGES ===== */}
-      <section className="verification-section" aria-label="Verification badges">
+      {/* <section className="verification-section" aria-label="Verification badges">
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
           Verification
         </Typography>
@@ -748,10 +695,10 @@ export default function Profile() {
             </div>
           ))}
         </div>
-      </section>
+      </section> */}
 
       {/* ===== CONTACT INFORMATION ===== */}
-      <section className="verification-section" aria-label="Contact Information">
+      {/* <section className="verification-section" aria-label="Contact Information">
         <Typography variant="h6" sx={{ fontWeight: 700, mb: 2 }}>
           Contact Information
         </Typography>
@@ -847,7 +794,7 @@ export default function Profile() {
             })}
           </Box>
         )}
-      </section>
+      </section> */}
 
       {/* ===== BIO SECTION ===== */}
       <section className="bio-section" aria-label="About">

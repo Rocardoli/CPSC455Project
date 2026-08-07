@@ -72,8 +72,8 @@ const CATEGORY_ITEMS = [
   { id: 'account', label: 'Account', icon: <PersonIcon /> },
   { id: 'guest', label: 'Guest Preferences', icon: <GuestIcon /> },
   { id: 'host', label: 'Host Preferences', icon: <HostIcon /> },
-  { id: 'notifications', label: 'Notifications', icon: <NotificationsIcon /> },
-  { id: 'privacy', label: 'Privacy', icon: <PrivacyIcon /> },
+  // { id: 'notifications', label: 'Notifications', icon: <NotificationsIcon /> },
+  // { id: 'privacy', label: 'Privacy', icon: <PrivacyIcon /> },
 ];
 
 export default function Settings() {
