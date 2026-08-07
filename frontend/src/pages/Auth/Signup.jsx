@@ -103,9 +103,21 @@ export default function Signup() {
     } else if (activeStep === 1) {
       if (!form.referralCode.trim()) newErrors.referralCode = 'Referral code required';
     } else if (activeStep === 2) {
-      if (!form.bio.trim()) newErrors.bio = 'Bio is required';
-      if (!form.gender) newErrors.gender = 'Please select a gender';
-      if (!form.languages || form.languages.length === 0) newErrors.languages = 'Select at least one language';
+      if (!form.bio.trim()) {
+        newErrors.bio = 'Bio is required';
+      }
+
+      if (!form.gender) {
+        newErrors.gender = 'Please select a gender';
+      }
+
+      if (!form.dateOfBirth) {
+        newErrors.dateOfBirth = 'Date of birth is required';
+      }
+
+      if (!form.languages || form.languages.length === 0) {
+        newErrors.languages = 'Select at least one language';
+      }
     }
     return newErrors;
   };
