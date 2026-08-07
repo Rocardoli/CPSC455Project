@@ -49,6 +49,15 @@ function ProtectedRoute() {
   return <Outlet />;
 }
 
+function PublicOnlyRoute() {
+  const { currentUser } = useAuth();
+
+  if (currentUser) {
+    return <Navigate to="/browse" replace />;
+  }
+
+  return <Outlet />;
+}
 
 function AppContent() {
   return (
@@ -64,8 +73,11 @@ function AppContent() {
         <Box component="main" sx={{ flex: 1 }}>
           <Routes>
             <Route path="/" element={<HomeRoute />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+
+            <Route element={<PublicOnlyRoute />}>
+              <Route path="/login" element={<Login />} />
+              <Route path="/signup" element={<Signup />} />
+            </Route>
 
             <Route element={<ProtectedRoute />}>
               <Route path="/browse" element={<Browse />} />

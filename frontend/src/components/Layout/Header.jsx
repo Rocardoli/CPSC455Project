@@ -72,7 +72,7 @@ export default function Header() {
   };
 
   const navItems = [
-    { label: 'Browse', path: '/browse', icon: <Search /> },
+    { label: 'Browse', path: '/browse', icon: <Search />, auth: true },
     { label: 'Bookings', path: '/bookings', icon: <EventNote />, auth: true },
     { label: 'Past Stays', path: '/stays', icon: <History />, auth: true },
   ].filter(item => !item.auth || isAuthenticated);
