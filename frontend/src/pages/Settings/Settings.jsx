@@ -420,7 +420,7 @@ export default function Settings() {
       </div>
 
       {/* Danger Zone */}
-      <div className="danger-zone">
+      {/* <div className="danger-zone">
         <Typography className="danger-zone-title" sx={{ color: 'error.main', fontWeight: 600, mb: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
           <WarningIcon fontSize="small" /> Danger Zone
         </Typography>
@@ -443,7 +443,7 @@ export default function Settings() {
         >
           Delete Account
         </Button>
-      </div>
+      </div> */}
     </div>
   );
 
