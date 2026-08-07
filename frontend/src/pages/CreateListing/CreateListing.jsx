@@ -49,6 +49,7 @@ export default function CreateListing() {
   const [createdListingId, setCreatedListingId] = useState('');
   const [publishError, setPublishError] = useState('');
   const [isPublishing, setIsPublishing] = useState(false);
+  const [validationErrors, setValidationErrors] = useState([]);
 
   const [form, setForm] = useState({
     title: '', description: '', rules: [''],
@@ -62,6 +63,82 @@ export default function CreateListing() {
   });
 
   const updateForm = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
+
+  const now = new Date();
+
+  const todayString = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0')
+  ].join('-');
+
+  const validateListing = () => {
+    const newErrors = [];
+
+    if (!form.title.trim()) {
+      newErrors.push('Listing title is required.');
+    }
+
+    const validImages = form.images.filter(image => image.trim());
+
+    if (validImages.length === 0) {
+      newErrors.push('At least one image is required.');
+    }
+
+    if (!form.city.trim()) {
+      newErrors.push('City is required.');
+    }
+
+    if (!form.province.trim()) {
+      newErrors.push('Province is required.');
+    }
+
+    if (!form.country.trim()) {
+      newErrors.push('Country is required.');
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    let hasCompleteDateRange = false;
+
+    form.dateRanges.forEach((range, index) => {
+      if (!range.start && !range.end) {
+        return;
+      }
+
+      if (!range.start || !range.end) {
+        newErrors.push(
+            `Date range ${index + 1} requires both a check-in and check-out date.`
+        );
+        return;
+      }
+
+      hasCompleteDateRange = true;
+
+      const startDate = new Date(`${range.start}T00:00:00`);
+      const endDate = new Date(`${range.end}T00:00:00`);
+
+      if (startDate < today) {
+        newErrors.push(
+            `Date range ${index + 1} cannot begin in the past.`
+        );
+      }
+
+      if (endDate <= startDate) {
+        newErrors.push(
+            `Date range ${index + 1} must end after its check-in date.`
+        );
+      }
+    });
+
+    if (!hasCompleteDateRange) {
+      newErrors.push('At least one complete date range is required.');
+    }
+
+    return newErrors;
+  };
+
 
   const buildListingPayload = () => {
     const hostId = getDatabaseUserId(currentUser?.id) || currentUser?.id;
@@ -118,9 +195,18 @@ export default function CreateListing() {
 
   const handleNext = () => {
     if (activeStep === STEPS.length - 1) {
+      const newErrors = validateListing();
+
+      setValidationErrors(newErrors);
+
+      if (newErrors.length > 0) {
+        return;
+      }
+
       publishListing();
     } else {
       setPublishError('');
+      setValidationErrors([]);
       setActiveStep(prev => prev + 1);
     }
   };
@@ -208,9 +294,61 @@ export default function CreateListing() {
             <Typography variant="h5" fontWeight={700}>Set your availability</Typography>
             <Typography variant="body2" color="text.secondary">When is your space available for guests?</Typography>
             {form.dateRanges.map((range, i) => (
-              <Box key={i} sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField type="date" label="Check-in" value={range.start} onChange={e => { const r = [...form.dateRanges]; r[i].start = e.target.value; updateForm('dateRanges', r); }} InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
-                <TextField type="date" label="Check-out" value={range.end} onChange={e => { const r = [...form.dateRanges]; r[i].end = e.target.value; updateForm('dateRanges', r); }} InputLabelProps={{ shrink: true }} sx={{ flex: 1, minWidth: 150 }} />
+              <Box key={i} sx={{ display: 'flex', gap: 2, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                <Box sx={{ flex: 1, minWidth: 150 }}>
+                  <Typography
+                      variant="subtitle2"
+                      fontWeight={600}
+                      sx={{ mb: 0.75 }}
+                  >
+                    Check-in
+                  </Typography>
+
+                  <TextField
+                      type="date"
+                      value={range.start}
+                      onChange={e => {
+                        const r = [...form.dateRanges];
+                        r[i] = {
+                          ...r[i],
+                          start: e.target.value
+                        };
+                        updateForm('dateRanges', r);
+                      }}
+                      inputProps={{
+                        min: todayString
+                      }}
+                      fullWidth
+                  />
+                </Box>
+
+                <Box sx={{ flex: 1, minWidth: 150 }}>
+                  <Typography
+                      variant="subtitle2"
+                      fontWeight={600}
+                      sx={{ mb: 0.75 }}
+                  >
+                    Check-out
+                  </Typography>
+
+                  <TextField
+                      type="date"
+                      value={range.end}
+                      onChange={e => {
+                        const r = [...form.dateRanges];
+                        r[i] = {
+                          ...r[i],
+                          end: e.target.value
+                        };
+                        updateForm('dateRanges', r);
+                      }}
+                      inputProps={{
+                        min: range.start || todayString
+                      }}
+                      fullWidth
+                  />
+                </Box>
+
                 {form.dateRanges.length > 1 && (
                   <IconButton size="small" onClick={() => updateForm('dateRanges', form.dateRanges.filter((_, j) => j !== i))} color="error"><Delete /></IconButton>
                 )}
@@ -299,8 +437,28 @@ export default function CreateListing() {
 
       case 5: // Review
         return (
+
           <Fade in timeout={400}><Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Typography variant="h5" fontWeight={700}>Review Your Listing</Typography>
+
+            {validationErrors.length > 0 && (
+                <Alert severity="error">
+                  <Typography variant="subtitle2" fontWeight={700}>
+                    Please fix the following issues:
+                  </Typography>
+
+                  <Box component="ul" sx={{ mt: 1, mb: 0, pl: 3 }}>
+                    {validationErrors.map((error, index) => (
+                        <li key={index}>
+                          <Typography variant="body2">
+                            {error}
+                          </Typography>
+                        </li>
+                    ))}
+                  </Box>
+                </Alert>
+            )}
+
             <Card variant="outlined" sx={{ borderRadius: 3 }}>
               <CardContent>
                 {form.images.filter(u => u.trim())[0] && (

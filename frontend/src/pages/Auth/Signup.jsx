@@ -30,7 +30,7 @@ export default function Signup() {
 
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', password: '', confirmPassword: '',
-    referralCode: '', verificationCode: '',
+    referralCode: '',
     bio: '', gender: '', dateOfBirth: '', languages: [],
     profilePicture: '',
     privacy: {
