@@ -49,6 +49,53 @@ class ReviewService {
     }
 
 
+    async getListingIdQueryValues(listingId) {
+        const values = this.getIdQueryValues(listingId);
+
+        if (!listingId) {
+            return values;
+        }
+
+        const lookupValues = this.getIdQueryValues(listingId);
+
+        if (lookupValues.length === 0) {
+            lookupValues.push(listingId);
+        }
+
+        const listing = await db.collection("listings")
+            .findOne({
+                $or: [
+                    { _id: { $in: lookupValues } },
+                    { frontendId: listingId },
+                    { id: listingId }
+                ]
+            }, {
+                projection: {
+                    _id: 1,
+                    frontendId: 1,
+                    id: 1
+                }
+            });
+
+        if (listing?._id) {
+            values.push(listing._id, listing._id.toString());
+        }
+
+        if (listing?.frontendId) {
+            values.push(listing.frontendId);
+        }
+
+        if (listing?.id) {
+            values.push(listing.id);
+        }
+
+        return [...new Map(values.map(function(value) {
+            const type = value instanceof ObjectId ? "objectId" : typeof value;
+            return [`${type}:${value.toString()}`, value];
+        })).values()];
+    }
+
+
     isValidRating(ratingValue) {
         return Number.isInteger(ratingValue) &&
             ratingValue >= 1 &&
@@ -338,7 +385,7 @@ class ReviewService {
 
 
     async getReviewsForListing(listingId) {
-        const listingIds = this.getIdQueryValues(listingId);
+        const listingIds = await this.getListingIdQueryValues(listingId);
 
         if (listingIds.length === 0) {
             return [];
@@ -346,14 +393,23 @@ class ReviewService {
 
         const reviews = await db.collection("reviews")
             .find({
-                listingId: { $in: listingIds },
+                $or: listingIds.map(function(id) {
+                    return { listingId: id };
+                }),
                 reviewType: "guest-to-host",
                 status: { $ne: "hidden" }
             })
             .sort({ createdAt: -1 })
             .toArray();
 
-        return this.enrichReviewsWithUsers(reviews);
+        const enrichedReviews = await this.enrichReviewsWithUsers(reviews);
+
+        return enrichedReviews.map(function(review) {
+            return {
+                ...review,
+                listingId
+            };
+        });
     }
 
 

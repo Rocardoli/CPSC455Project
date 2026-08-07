@@ -44,6 +44,18 @@ app.get('/listings/:id', (req, res) => {
       });
 })
 
+app.get('/api/listings', (req, res) => {
+      listings.getListingsByHost(req.query.hostId).then((result) => {
+            res.status(result.status).json(result);
+      }).catch((error) => {
+            console.error("Could not load host listings", error);
+            res.status(500).json({
+                  success: false,
+                  message: 'Unable to load host listings'
+            });
+      });
+})
+
 app.post('/api/listings', (req, res) => {
       listings.createListing(req.body || {}).then((result) => {
             res.status(result.status).json(result);
