@@ -113,6 +113,18 @@ function formatDate(date) {
   );
 }
 
+function canMarkCompleted(booking) {
+  if (!booking?.checkOut) {
+    return false;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const checkOutDate = new Date(`${booking.checkOut}T00:00:00`);
+
+  return today >= checkOutDate;
+}
 
 export default function Bookings() {
   const { currentUser } = useAuth();
@@ -646,7 +658,10 @@ export default function Bookings() {
                           color="primary"
                           size="small"
                           startIcon={<EventAvailable />}
-                          disabled={actionLoadingId === booking._id}
+                          disabled={
+                              actionLoadingId === booking._id ||
+                              !canMarkCompleted(booking)
+                          }
                           onClick={() => handleAction(booking._id, 'completed')}
                           sx={{
                             borderRadius: 'var(--radius-full)',
@@ -654,6 +669,16 @@ export default function Bookings() {
                       >
                         Mark Completed
                       </Button>
+
+                      {!canMarkCompleted(booking) && (
+                          <Typography
+                              variant="caption"
+                              color="text.secondary"
+                          >
+                            This stay can be marked completed after the check-out date.
+                          </Typography>
+                      )}
+
                     </Box>
                 )}
 

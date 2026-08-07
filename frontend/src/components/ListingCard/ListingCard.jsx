@@ -19,7 +19,19 @@ export default function ListingCard({ listing, index = 0 }) {
   const listingId = listing._id || listing.id;
   const host = listing.host?.[0] || listing.host || getUserById(listing.hostId);
   const hostFirstName = host?.firstName || host?.firstname;
-  const images = getListingImages(listing);
+
+
+  const images =
+      Array.isArray(listing.images) && listing.images.length > 0
+          ? getListingImages(listing)
+          : ['/simple_house.png'];
+
+  const hostRating = Number(host?.hostRating || 0);
+
+  const hostReviewCount =
+      host?.hostReviewCount ||
+      host?.hostRatingCount ||
+      0;
 
   const handlePrev = useCallback(
     (e) => {
@@ -57,10 +69,14 @@ export default function ListingCard({ listing, index = 0 }) {
       {/* Image Carousel */}
       <div className="listing-card__carousel">
         <img
-          className="listing-card__carousel-image"
-          src={images[currentImage]}
-          alt={`${listing.title} — photo ${currentImage + 1}`}
-          loading="lazy"
+            className="listing-card__carousel-image"
+            src={images[currentImage]}
+            alt={`${listing.title} — photo ${currentImage + 1}`}
+            loading="lazy"
+            onError={(event) => {
+              event.currentTarget.onerror = null;
+              event.currentTarget.src = '/simple_house.png';
+            }}
         />
 
         {/* Carousel nav buttons */}
@@ -114,9 +130,17 @@ export default function ListingCard({ listing, index = 0 }) {
           </span>
           <span className="listing-card__rating">
             <Star className="listing-card__rating-icon" />
-            {listing.rating.toFixed(1)}
-            <span style={{ fontWeight: 400, color: 'var(--color-text-secondary)', fontSize: '0.8rem' }}>
-              ({listing.reviewCount})
+
+                      {hostRating.toFixed(1)}
+
+                      <span
+                          style={{
+                            fontWeight: 400,
+                            color: 'var(--color-text-secondary)',
+                            fontSize: '0.8rem'
+                          }}
+                      >
+              ({hostReviewCount})
             </span>
           </span>
         </div>
