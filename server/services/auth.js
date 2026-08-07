@@ -176,7 +176,7 @@ async function signUpUser(userData) {
     hostReviewCount: 0,
     hostRatingCount: 0,
     baseHostRating: 5.0,
-    verified: { email: true, university: true, phone: true },
+    verified: { email: true, university: true, phone: false },
     referralCode: newReferralCode,
     referralCodeUses: 0,
     referredBy: referralCheck.referrerId,
