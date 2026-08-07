@@ -23,6 +23,7 @@
     "react-collapse": "^5.1.1",
     "react-dom": "^19.2.6",
     "react-leaflet": "^5.0.0",
+    "react-phone-number-input": "^3.4.17",
     "react-router-dom": "^7.16.0"
   },
   "devDependencies": {

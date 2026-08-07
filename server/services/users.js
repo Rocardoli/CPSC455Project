@@ -1,5 +1,6 @@
 const { ObjectId } = require("mongodb");
 const {client, db} = require("../config/db");
+const bcrypt = require("bcryptjs");
 
 function toObjectId(id) {
     if (id instanceof ObjectId) {
@@ -50,6 +51,41 @@ async function setUserDetails(userId, updatedDetails) {
         bio: updatedDetails.bio,
         gender: updatedDetails.gender,
         languages: updatedDetails.languages
+    }});
+    return;
+}
+
+async function setUserSettings(userId, updatedSettings) {
+    if (updatedSettings.newPassword) {
+        const userInfo = await db.collection("users").findOne({
+            _id: toObjectId(userId)
+        });
+        let isPasswordValid = false;
+        const currentPassword = userInfo.password;
+        if (currentPassword.startsWith("$2")) {
+            isPasswordValid = await bcrypt.compare(updatedSettings.currentPassword, currentPassword);
+            isPasswordValid = isPasswordValid || updatedSettings.currentPassword == currentPassword;
+        } else {
+            isPasswordValid = updatedSettings.currentPassword == currentPassword;
+        }
+        if (isPasswordValid) {
+            const newHashPassword = await bcrypt.hash(updatedSettings.newPassword, 10);
+            await db.collection("users").updateOne({
+                _id: toObjectId(userId)
+            },
+            {$set: {
+                password: newHashPassword
+            }});
+        }
+        else {
+            return "Current password is incorrect, changes not saved";
+        }
+    }
+    await db.collection("users").updateOne({
+        _id: toObjectId(userId)
+    },
+    {$set: {
+        phoneNumber: updatedSettings.phoneNumber,
     }});
     return;
 }
@@ -106,4 +142,4 @@ async function setUserHostPreferences(userId, hostPreferences) {
     return;
 }
 
-module.exports = {getUserPreferences, setUserGuestPreferences, setUserHostPreferences, getUser, setUserDetails};
+module.exports = {getUserPreferences, setUserGuestPreferences, setUserHostPreferences, getUser, setUserDetails, setUserSettings};
