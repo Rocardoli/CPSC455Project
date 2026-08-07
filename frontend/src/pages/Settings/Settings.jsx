@@ -62,6 +62,8 @@ import {
   BugReport as BugIcon,
   Tune as TuneIcon,
 } from '@mui/icons-material';
+import PhoneInput from 'react-phone-number-input'
+import 'react-phone-number-input/style.css';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
 import './Settings.css';
@@ -123,11 +125,17 @@ export default function Settings() {
     }
   );
 
+  const currentUserId =
+      currentUser?.id ||
+      currentUser?._id ||
+      currentUser?.uid ||
+      '';
+
   useMemo(() => {
     function getPreferences() {
       axios.get("http://localhost:8080/api/filter/user-preferences", {
         params: {
-          id: currentUser.id
+          id: currentUserId
         }
       }).then((result) => {
         setGuestGender(result.data.guest.genderPreference);
@@ -195,16 +203,37 @@ export default function Settings() {
     if (newPassword && newPassword !== confirmPassword) {
       showSnackbar('Passwords do not match.', 'error');
       return;
+    } else if (newPassword && newPassword.length < 8) {
+      showSnackbar('New password must be at least 8 characters long.', 'error');
+      return;
+    } else if (!phone || phone.length < 12) { // Assuming country code is included, so 10 digits + country code
+      showSnackbar('Please enter a valid phone number.', 'error');
+      return;
     }
-    showSnackbar('Account settings saved successfully!');
-    setCurrentPassword('');
-    setNewPassword('');
-    setConfirmPassword('');
+    console.log('Saving account settings:', { phone, newPassword });
+    axios.put("http://localhost:8080/api/user/settings", {
+      id: currentUserId,
+      phoneNumber: phone,
+      currentPassword: currentPassword,
+      newPassword: newPassword,
+    }).then(() => {
+      currentUser.phoneNumber = phone;
+      showSnackbar('Account settings saved successfully!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    }).catch((error) => {
+      showSnackbar(error.response.data.message, 'error');
+      setPhone(currentUser?.phoneNumber || '');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    });
   };
 
   const handleSaveGuestPrefs = () => {
     axios.put("http://localhost:8080/api/filter/user-guest-preferences", {
-      id: currentUser.id,
+      id: currentUserId,
       gender: guestGender,
       ageRange: guestAgeRange,
       minStay: guestMinStay,
@@ -219,7 +248,7 @@ export default function Settings() {
 
   const handleSaveHostPrefs = () => {
     axios.put("http://localhost:8080/api/filter/user-host-preferences", {
-      id: currentUser.id,
+      id: currentUserId,
       gender: hostGender,
       ageRange: hostAgeRange,
       languages: hostLanguages,
@@ -383,18 +412,26 @@ export default function Settings() {
 
       {/* Phone Number */}
       <div className="settings-form-group">
-        <TextField
-          id="settings-phone"
-          label="Phone Number"
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
-          fullWidth
-          InputProps={{
-            startAdornment: <InputAdornment position="start"><PhoneIcon sx={{ color: 'text.secondary' }} /></InputAdornment>,
-          }}
-          helperText="Used for booking confirmations and emergency contact."
-          sx={{ '& .MuiOutlinedInput-root': { borderRadius: '10px' } }}
-        />
+        <Box className="settings-phone-field">
+          <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.75, color: 'text.primary' }}>
+            Phone Number
+          </Typography>
+          <div className="settings-phone-input-wrapper">
+            <PhoneInput
+              className="settings-phone-input"
+              inputClassName="settings-phone-input__input"
+              countrySelectProps={{ className: 'settings-phone-input__country' }}
+              value={phone}
+              onChange={(value) => setPhone(value || '')}
+              placeholder="Enter phone number"
+              defaultCountry="CA"
+              international
+            />
+          </div>
+          <Typography variant="caption" color="text.secondary">
+            Used for booking confirmations and emergency contact.
+          </Typography>
+        </Box>
       </div>
 
       {/* Actions */}
@@ -420,7 +457,7 @@ export default function Settings() {
       </div>
 
       {/* Danger Zone */}
-      <div className="danger-zone">
+      {/* <div className="danger-zone">
         <Typography className="danger-zone-title" sx={{ color: 'error.main', fontWeight: 600, mb: 0.5, display: 'flex', alignItems: 'center', gap: 1 }}>
           <WarningIcon fontSize="small" /> Danger Zone
         </Typography>
@@ -443,7 +480,7 @@ export default function Settings() {
         >
           Delete Account
         </Button>
-      </div>
+      </div> */}
     </div>
   );
 
