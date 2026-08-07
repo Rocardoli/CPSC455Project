@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import axios from "axios";
 import {
   Box, Typography, TextField, Button, Chip, Drawer, Slider, Radio,
@@ -49,35 +49,81 @@ const deafaultFilters = {
   amenitiesWeight: Weight.REQUIRED,
 }
 
+function getSavedBrowseState() {
+  const savedState = sessionStorage.getItem('couchme-browse-state');
+
+  if (!savedState) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(savedState);
+  } catch (error) {
+    sessionStorage.removeItem('couchme-browse-state');
+    return null;
+  }
+}
+
 export default function Browse() {
   const { currentUser, switchUser, allUsers } = useAuth();
+
+  const savedBrowseState = getSavedBrowseState();
 
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const navigate = useNavigate();
 
-  const [searchLocation, setSearchLocation] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  const sortParam = searchParams.get('sort');
+
+  const sortBy = [
+    'default',
+    'rating',
+    'reviews',
+    'newest'
+  ].includes(sortParam)
+      ? sortParam
+      : 'default';
+
+  const [searchLocation, setSearchLocation] = useState(
+      savedBrowseState?.searchLocation || ''
+  );
+
+  const [activeCategory, setActiveCategory] = useState(
+      savedBrowseState?.activeCategory || 'All'
+  );
+
   const [showMap, setShowMap] = useState(!isMobile);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sortBy, setSortBy] = useState('default');
+  // const [sortBy, setSortBy] = useState('default');
+
   const [listings, setListings] = useState([]);
   
   const [dateError, setDateError] = useState(false);
 
-  const [filters, setFilters] = useState({
-    ...deafaultFilters,
-    default: true,
-    userPreferences: false,
+  const [filters, setFilters] = useState(() => {
+    if (savedBrowseState?.filters) {
+      return {
+        ...deafaultFilters,
+        ...savedBrowseState.filters,
+        default: false,
+        userPreferences: false,
+      };
+    }
+
+    return {
+      ...deafaultFilters,
+      default: true,
+      userPreferences: false,
+    };
   });
 
   const [activeFilterCount, setActiveFilterCount] = useState(0);
 
   function applyFilter(defaultListings, userPreferences) {
     const nextFilters = { ...filters, default: defaultListings, userPreferences: userPreferences };
-    if (!userPreferences) {
-      setFilters(nextFilters);
-    }
+    setFilters(nextFilters);
     axios.get("http://localhost:8080/api/filter/filter-listings", {
         params: {...nextFilters, id: currentUser?.id || ''},
     }).then((result) => {
@@ -100,11 +146,55 @@ export default function Browse() {
   }
 
   useEffect(() => {
-    applyFilter(true, false);
-  }, [])
+    if (savedBrowseState?.filters) {
+      applyFilter(
+          Boolean(savedBrowseState.filters.default),
+          Boolean(savedBrowseState.filters.userPreferences)
+      );
+    } else {
+      applyFilter(true, false);
+    }
+  }, []);
+
+  useEffect(() => {
+    const browseState = {
+      searchLocation,
+      activeCategory,
+      filters
+    };
+
+    sessionStorage.setItem(
+        'couchme-browse-state',
+        JSON.stringify(browseState)
+    );
+  }, [searchLocation, activeCategory, filters]);
 
   function setFiltersToDefault() {
-    setFilters(deafaultFilters)
+    setFilters({
+      ...deafaultFilters,
+      default: true,
+      userPreferences: false,
+    });
+
+    setSearchLocation('');
+    setActiveCategory('All');
+
+    sessionStorage.removeItem('couchme-browse-state');
+  }
+
+  function handleSortChange(event) {
+    const nextSort = event.target.value;
+    const nextParams = new URLSearchParams(searchParams);
+
+    if (nextSort === 'default') {
+      nextParams.delete('sort');
+    } else {
+      nextParams.set('sort', nextSort);
+    }
+
+    setSearchParams(nextParams, {
+      replace: true
+    });
   }
 
   const filteredListings = useMemo(() => {
@@ -210,10 +300,11 @@ export default function Browse() {
           <strong>{filteredListings.length}</strong> listing{filteredListings.length !== 1 ? 's' : ''} found
         </Typography>
         <FormControl size="small" sx={{ minWidth: 140 }}>
+
           <Select
-            id="browse-sort"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
+              id="browse-sort"
+              value={sortBy}
+              onChange={handleSortChange}
             // startAdornment={<SortIcon sx={{ mr: 0.5, color: 'text.secondary', fontSize: 18 }} />}
             sx={{ borderRadius: 'var(--radius-full)', fontSize: '0.875rem' }}
           >
@@ -468,11 +559,14 @@ export default function Browse() {
           >
             Clear All
           </Button>
-          <Button fullWidth variant="contained" onClick={() => {
-              const test = setFiltersToDefault();
-              setFiltersOpen(false);
-              applyFilter(false, true);
-            }}>
+          <Button
+              fullWidth
+              variant="contained"
+              onClick={() => {
+                setFiltersOpen(false);
+                applyFilter(false, true);
+              }}
+          >
             Use User Preferences
           </Button>
           <Button fullWidth disabled={dateError} variant="contained" onClick={() => {

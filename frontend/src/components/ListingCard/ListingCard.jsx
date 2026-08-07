@@ -21,6 +21,13 @@ export default function ListingCard({ listing, index = 0 }) {
   const hostFirstName = host?.firstName || host?.firstname;
   const images = getListingImages(listing);
 
+  const hostRating = Number(host?.hostRating || 0);
+
+  const hostReviewCount =
+      host?.hostReviewCount ||
+      host?.hostRatingCount ||
+      0;
+
   const handlePrev = useCallback(
     (e) => {
       e.stopPropagation();
@@ -114,9 +121,17 @@ export default function ListingCard({ listing, index = 0 }) {
           </span>
           <span className="listing-card__rating">
             <Star className="listing-card__rating-icon" />
-            {listing.rating.toFixed(1)}
-            <span style={{ fontWeight: 400, color: 'var(--color-text-secondary)', fontSize: '0.8rem' }}>
-              ({listing.reviewCount})
+
+                      {hostRating.toFixed(1)}
+
+                      <span
+                          style={{
+                            fontWeight: 400,
+                            color: 'var(--color-text-secondary)',
+                            fontSize: '0.8rem'
+                          }}
+                      >
+              ({hostReviewCount})
             </span>
           </span>
         </div>

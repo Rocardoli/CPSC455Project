@@ -86,6 +86,29 @@ function getBookingDates(booking) {
     };
 }
 
+function getTodayDateString() {
+    const today = new Date();
+
+    return [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+    ].join("-");
+}
+
+
+function canCompleteBooking(booking) {
+    const bookingDates = getBookingDates(booking);
+
+    if (
+        !bookingDates.checkOut ||
+        !isValidDateString(bookingDates.checkOut)
+    ) {
+        return false;
+    }
+
+    return getTodayDateString() >= bookingDates.checkOut;
+}
 
 function isWithinListingAvailability(checkIn, checkOut, availability) {
     if (!Array.isArray(availability) || availability.length === 0) {
@@ -426,6 +449,18 @@ async function updateBookingStatus(bookingId, actorId, newStatus) {
         };
     }
 
+    if (
+        requestedStatus === "completed" &&
+        !canCompleteBooking(booking)
+    ) {
+        return {
+            success: false,
+            status: 400,
+            message: "Booking cannot be marked completed before the check-out date"
+        };
+    }
+
+
     if (requestedStatus === "approved") {
         const otherBookings = await db.collection("bookings")
             .find({
@@ -677,6 +712,7 @@ module.exports = {
     isValidDateRange,
     datesOverlap,
     getBookingDates,
+    canCompleteBooking,
     isWithinListingAvailability,
     canChangeBookingStatus,
     createBookingRequest,
