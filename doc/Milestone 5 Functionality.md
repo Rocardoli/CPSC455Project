@@ -52,6 +52,7 @@ Recommended accounts for testing booking, reviews, ratings, and profile flows:
 | Jeff Joe | `jeff@ubc.ca` | `cm123456` | Recommended seeded account for review/rating testing. |
 | Amy Rose | `amy@sfu.ca` | `cm123456` | Recommended seeded account for guest/host review testing. |
 | Peter Griffin | `peter@mcgill.ca` | `cm123456` | Recommended seeded account for booking and rating testing. |
+Admin Moderator | admin@couchme.local | admin123 | Seeded admin account for testing review reporting and moderation.
 
 Referral codes can be used during signup. Each referral code supports up to 5 uses.
 
@@ -64,6 +65,5 @@ Referral codes can be used during signup. Each referral code supports up to 5 us
 | Irwin Wang | `IRWIN024` | Existing seeded referral code. |
 | Rex Li | `REX20024` | Existing seeded referral code. |
 
-Admin Moderator | admin@couchme.local | admin123 | Seeded admin account for testing review reporting and moderation
 
 Note: `HAN2024` exists as Han Zhang's referral code, but it may already be at the maximum number of uses in the seeded data, so the codes above are safer for signup testing.
