@@ -201,13 +201,13 @@ export default function Settings() {
 
   const handleSaveAccount = () => {
     if (newPassword && newPassword !== confirmPassword) {
-      showSnackbar('Passwords do not match.', 'error');
+      showSnackbar('Passwords do not match, changes not saved.', 'error');
       return;
     } else if (newPassword && newPassword.length < 8) {
-      showSnackbar('New password must be at least 8 characters long.', 'error');
+      showSnackbar('New password must be at least 8 characters long, changes not saved.', 'error');
       return;
     } else if (!phone || phone.length < 12) { // Assuming country code is included, so 10 digits + country code
-      showSnackbar('Please enter a valid phone number.', 'error');
+      showSnackbar('Please enter a valid phone number, changes not saved.', 'error');
       return;
     }
     console.log('Saving account settings:', { phone, newPassword });
