@@ -151,6 +151,22 @@ const normalizeHost = (host) => {
   };
 };
 
+function normalizeDateOnly(value) {
+  if (!value) {
+    return '';
+  }
+
+  if (typeof value === 'string') {
+    return value.slice(0, 10);
+  }
+
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return value.toISOString().slice(0, 10);
+  }
+
+  return '';
+}
+
 const normalizeListing = (listing) => {
   if (!listing) return null;
   const listingId = listing._id || listing.id || listing.frontendId;
@@ -163,7 +179,13 @@ const normalizeListing = (listing) => {
     rules: listing.rules || [],
     amenities: listing.amenities || [],
     tags: listing.tags || [],
-    availability: listing.availability || [],
+    availability: (listing.availability || [])
+        .map((range) => ({
+          ...range,
+          start: normalizeDateOnly(range.start),
+          end: normalizeDateOnly(range.end),
+        }))
+        .filter((range) => range.start && range.end),
     location: {
       city: listing.location?.city || '',
       province: listing.location?.province || '',

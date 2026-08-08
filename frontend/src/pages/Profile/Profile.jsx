@@ -252,13 +252,13 @@ export default function Profile() {
     let cancelled = false;
 
     async function loadProfile() {
-      if (isOwnProfile && currentUser) {
-        const profile = normalizeProfileUser(currentUser);
-        if (!cancelled) {
-          setUser(profile);
-        }
-        return;
-      }
+      // if (isOwnProfile && currentUser) {
+      //   const profile = normalizeProfileUser(currentUser);
+      //   if (!cancelled) {
+      //     setUser(profile);
+      //   }
+      //   return;
+      // }
 
       try {
         const profile = await getUserData(mappedDatabaseId);

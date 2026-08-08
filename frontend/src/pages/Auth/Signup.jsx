@@ -12,11 +12,10 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { verifyEmailDomain, verifyReferralCode } from '../../api/authApi';
+import {ALL_LANGUAGES} from '../../options';
 import './Signup.css';
 
-const steps = ['Account', 'Referral', 'Profile Setup', 'Privacy & Visibility'];
-
-const LANGUAGES = ['English', 'French', 'Spanish', 'Mandarin', 'Hindi', 'Japanese', 'Korean', 'German', 'Portuguese', 'Arabic'];
+const steps = ['Account', 'Referral', 'Profile Setup'];
 
 export default function Signup() {
   const navigate = useNavigate();
@@ -31,7 +30,7 @@ export default function Signup() {
   const [form, setForm] = useState({
     firstName: '', lastName: '', email: '', password: '', confirmPassword: '',
     referralCode: '',
-    bio: '', gender: '', dateOfBirth: '', languages: [],
+    bio: '', gender: '', dateOfBirth: new Date().toLocaleDateString('en-CA'), languages: [],
     profilePicture: '',
     privacy: {
       profileVisibility: 'public',
@@ -90,6 +89,19 @@ export default function Signup() {
     }));
   };
 
+  const is18OrOlder = (birthDate) => {
+    const today = new Date();
+    
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDifference = today.getMonth() - birthDate.getMonth();
+    
+    if (monthDifference < 0 || (monthDifference === 0 && today.getDate() < birthDate.getDate())) {
+      age--;
+    }
+    
+    return age >= 18;
+  };
+
   const validateLocalStep = () => {
     const newErrors = {};
     if (activeStep === 0) {
@@ -103,9 +115,25 @@ export default function Signup() {
     } else if (activeStep === 1) {
       if (!form.referralCode.trim()) newErrors.referralCode = 'Referral code required';
     } else if (activeStep === 2) {
-      if (!form.bio.trim()) newErrors.bio = 'Bio is required';
-      if (!form.gender) newErrors.gender = 'Please select a gender';
-      if (!form.languages || form.languages.length === 0) newErrors.languages = 'Select at least one language';
+      if (!form.bio.trim()) {
+        newErrors.bio = 'Bio is required';
+      }
+
+      if (!form.gender) {
+        newErrors.gender = 'Please select a gender';
+      }
+
+      if (!form.dateOfBirth) {
+        newErrors.dateOfBirth = 'Date of birth is required';
+      } else if (new Date(form.dateOfBirth) > new Date()) {
+        newErrors.dateOfBirth = 'Date of birth cannot be in the future';
+      } else if (!is18OrOlder(new Date(form.dateOfBirth))) {
+        newErrors.dateOfBirth = 'You must be at least 18 years old';
+      }
+
+      if (!form.languages || form.languages.length === 0) {
+        newErrors.languages = 'Select at least one language';
+      }
     }
     return newErrors;
   };
@@ -323,7 +351,7 @@ export default function Signup() {
                     </Box>
                   )}
                 >
-                  {LANGUAGES.map((lang) => (
+                  {ALL_LANGUAGES.map((lang) => (
                     <MenuItem key={lang} value={lang}>{lang}</MenuItem>
                   ))}
                 </Select>

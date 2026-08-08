@@ -209,6 +209,55 @@ Expected result:
 5. Repeat with "Preferred" weight, if not met expect "... does not meet your preferred ...".
 6. If everything is met there should be no note releating to preferrences.
 
+### E2E Test 10: Change Password with Normal
+
+1. Sign into an account
+2. Go to user settings
+3. Change password with correct current password set and a 8 character new password
+4. Logout
+5. Should be able to sign in with new password
+
+
+### E2E Test 11: Change Password with Short New Password
+
+1. Sign into an account
+2. Go to user settings
+3. Change password with correct current password set and a 4 character new password
+4. Should get an error 
+5. Password should be unchanged
+
+### E2E Test 12: Change Password with New Password Not Matching
+
+1. Sign into an account
+2. Go to user settings
+3. Change password with correct current password set and 2 different values for new password and confirm password
+4. Should get an error 
+5. Password should be unchanged
+
+### E2E Test 13: Change Password with Wrong Current Password
+
+1. Sign into an account
+2. Go to user settings
+3. Change password with wrong current password set and a 8 character new password
+4. Should get an error 
+5. Password should be unchanged
+
+### E2E Test 14: Change Phone Number Empty
+
+1. Sign into an account without number set
+2. Go to user settings
+3. Change phone number to regular canadian number
+4. Leave and comback to page
+5. Number should be set
+
+### E2E Test 15: Change Phone Number Set
+
+1. Sign into an account with number set
+2. Go to user settings
+3. Change phone number to regular canadian number
+4. Leave and comback to page
+5. Number should be set
+
 ## Automation Tests
 
 1. cd into server directory
