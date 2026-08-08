@@ -39,18 +39,21 @@ import {
 } from '@mui/icons-material';
 import { useAuth } from '../../context/AuthContext';
 import { useThemeMode } from '../../context/ThemeContext';
-import { useAdminMode } from '../../context/AdminModeContext';
 import './Header.css';
 import DevUserSwitcher from '../DevUserSwitcher/DevUserSwitcher';
+
+function isAdminUser(user) {
+  return user?.role === 'admin' || user?.isAdmin === true;
+}
 
 export default function Header() {
   const { currentUser, isAuthenticated, logout } = useAuth();
   const { mode, toggleTheme } = useThemeMode();
-  const { isAdminMode, toggleAdminMode } = useAdminMode();
   const navigate = useNavigate();
   const location = useLocation();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isAdmin = isAuthenticated && isAdminUser(currentUser);
 
   const [anchorEl, setAnchorEl] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -59,23 +62,16 @@ export default function Header() {
   const handleProfileMenu = (e) => setAnchorEl(e.currentTarget);
   const handleCloseMenu = () => setAnchorEl(null);
   const handleDrawerToggle = () => setMobileOpen(!mobileOpen);
-  const handleAdminModeToggle = () => {
-    const nextAdminMode = !isAdminMode;
 
-    toggleAdminMode();
-
-    if (nextAdminMode) {
-      navigate('/admin/reports');
-    } else if (location.pathname.startsWith('/admin')) {
-      navigate('/browse');
-    }
-  };
-
-  const navItems = [
-    { label: 'Browse', path: '/browse', icon: <Search />, auth: true },
-    { label: 'Bookings', path: '/bookings', icon: <EventNote />, auth: true },
-    { label: 'Past Stays', path: '/stays', icon: <History />, auth: true },
-  ].filter(item => !item.auth || isAuthenticated);
+  const navItems = isAdmin
+    ? [
+        { label: 'Review Reports', path: '/admin/reports', icon: <AdminPanelSettings />, auth: true },
+      ]
+    : [
+        { label: 'Browse', path: '/browse', icon: <Search />, auth: true },
+        { label: 'Bookings', path: '/bookings', icon: <EventNote />, auth: true },
+        { label: 'Past Stays', path: '/stays', icon: <History />, auth: true },
+      ].filter(item => !item.auth || isAuthenticated);
 
   const isActive = (path) => location.pathname === path;
 
@@ -104,7 +100,7 @@ export default function Header() {
             </ListItemButton>
           </ListItem>
         ))}
-        {isAuthenticated && currentUser && (
+        {isAuthenticated && currentUser && !isAdmin && (
           <ListItem disablePadding>
             <ListItemButton component={Link} to="/listing/new" onClick={handleDrawerToggle}>
               <ListItemIcon><Add /></ListItemIcon>
@@ -112,7 +108,7 @@ export default function Header() {
             </ListItemButton>
           </ListItem>
         )}
-        {isAuthenticated && currentUser && (
+        {isAuthenticated && currentUser && !isAdmin && (
           <ListItem disablePadding>
             <ListItemButton component={Link} to={`/profile/${currentUser?.id}`} onClick={handleDrawerToggle}>
               <ListItemIcon><Person /></ListItemIcon>
@@ -120,7 +116,7 @@ export default function Header() {
             </ListItemButton>
           </ListItem>
         )}
-        {isAuthenticated && currentUser && (
+        {isAuthenticated && currentUser && !isAdmin && (
           <ListItem disablePadding>
             <ListItemButton component={Link} to="/settings" onClick={handleDrawerToggle}>
               <ListItemIcon><Settings /></ListItemIcon>
@@ -134,6 +130,14 @@ export default function Header() {
             <ListItemText primary={mode === 'dark' ? 'Light Mode' : 'Dark Mode'} />
           </ListItemButton>
         </ListItem>
+        {isAuthenticated && currentUser && (
+          <ListItem disablePadding>
+            <ListItemButton onClick={() => { logout(); navigate('/login'); handleDrawerToggle(); }}>
+              <ListItemIcon><Logout /></ListItemIcon>
+              <ListItemText primary="Logout" />
+            </ListItemButton>
+          </ListItem>
+        )}
       </List>
     </Box>
   );
@@ -143,7 +147,7 @@ export default function Header() {
       <AppBar position="sticky" color="default" elevation={0} className="header">
         <Toolbar sx={{ maxWidth: 'var(--max-width)', width: '100%', mx: 'auto', px: { xs: 2, md: 3 } }}>
           {/* Logo */}
-          <Link to={isAuthenticated && currentUser ? "/browse" : "/"} className="header-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
+          <Link to={isAdmin ? "/admin/reports" : isAuthenticated && currentUser ? "/browse" : "/"} className="header-logo" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none' }}>
             <svg width="28" height="20" viewBox="0 0 28 20" fill="none" xmlns="http://www.w3.org/2000/svg" style={{ marginRight: '8px', display: 'inline-block', verticalAlign: 'middle' }}>
               <rect x="4" y="2" width="20" height="10" rx="3" fill="#FF5A00" />
               <rect x="1" y="8" width="4" height="9" rx="2" fill="#D44B00" />
@@ -195,7 +199,7 @@ export default function Header() {
 
           {/* Right side actions */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            {!isMobile && isAuthenticated && currentUser && (
+            {!isMobile && isAuthenticated && currentUser && !isAdmin && (
               <Button
                 component={Link}
                 to="/listing/new"
@@ -246,22 +250,31 @@ export default function Header() {
                     <Typography variant="caption" color="text.secondary">{currentUser.email}</Typography>
                   </Box>
                   <Divider />
-                  <MenuItem onClick={() => { navigate(`/profile/${currentUser.id}`); handleCloseMenu(); }}>
-                    <ListItemIcon><Person fontSize="small" /></ListItemIcon>
-                    <ListItemText>My Profile</ListItemText>
-                  </MenuItem>
-                  <MenuItem onClick={() => { navigate('/bookings'); handleCloseMenu(); }}>
-                    <ListItemIcon><BookmarkBorder fontSize="small" /></ListItemIcon>
-                    <ListItemText>Bookings</ListItemText>
-                  </MenuItem>
-                  <MenuItem onClick={() => { navigate('/stays'); handleCloseMenu(); }}>
-                    <ListItemIcon><History fontSize="small" /></ListItemIcon>
-                    <ListItemText>Past Stays</ListItemText>
-                  </MenuItem>
-                  <MenuItem onClick={() => { navigate('/settings'); handleCloseMenu(); }}>
-                    <ListItemIcon><Settings fontSize="small" /></ListItemIcon>
-                    <ListItemText>Settings</ListItemText>
-                  </MenuItem>
+                  {isAdmin ? (
+                    <MenuItem onClick={() => { navigate('/admin/reports'); handleCloseMenu(); }}>
+                      <ListItemIcon><AdminPanelSettings fontSize="small" /></ListItemIcon>
+                      <ListItemText>Review Reports</ListItemText>
+                    </MenuItem>
+                  ) : (
+                    <>
+                      <MenuItem onClick={() => { navigate(`/profile/${currentUser.id}`); handleCloseMenu(); }}>
+                        <ListItemIcon><Person fontSize="small" /></ListItemIcon>
+                        <ListItemText>My Profile</ListItemText>
+                      </MenuItem>
+                      <MenuItem onClick={() => { navigate('/bookings'); handleCloseMenu(); }}>
+                        <ListItemIcon><BookmarkBorder fontSize="small" /></ListItemIcon>
+                        <ListItemText>Bookings</ListItemText>
+                      </MenuItem>
+                      <MenuItem onClick={() => { navigate('/stays'); handleCloseMenu(); }}>
+                        <ListItemIcon><History fontSize="small" /></ListItemIcon>
+                        <ListItemText>Past Stays</ListItemText>
+                      </MenuItem>
+                      <MenuItem onClick={() => { navigate('/settings'); handleCloseMenu(); }}>
+                        <ListItemIcon><Settings fontSize="small" /></ListItemIcon>
+                        <ListItemText>Settings</ListItemText>
+                      </MenuItem>
+                    </>
+                  )}
                   <Divider />
                   <MenuItem onClick={() => { logout(); navigate('/login'); handleCloseMenu(); }}>
                     <ListItemIcon><Logout fontSize="small" /></ListItemIcon>

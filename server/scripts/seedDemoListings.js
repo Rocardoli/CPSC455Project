@@ -11,6 +11,17 @@ const HOST_EMAILS = {
   rex: "rex.li@uwaterloo.ca"
 };
 
+const ADMIN_USER = {
+  email: "admin@couchme.local",
+  password: "admin123",
+  firstName: "Admin",
+  lastName: "Moderator",
+  university: "CouchMe",
+  role: "admin",
+  isAdmin: true,
+  accountType: "admin"
+};
+
 const DEMO_LISTINGS = [
   {
     frontendId: "demo-listing-ubc-quiet-room",
@@ -464,23 +475,62 @@ async function seedDemoListings() {
     }
 
     const result = await db.collection("listings").bulkWrite(operations);
+    const seedTime = new Date();
     const userResult = await db.collection("users").bulkWrite(
-      USER_DISPLAY_POLISH.map(function(user) {
-        return {
+      [
+        ...USER_DISPLAY_POLISH.map(function(user) {
+          return {
+            updateOne: {
+              filter: { email: user.email },
+              update: {
+                $set: {
+                  firstName: user.firstName,
+                  lastName: user.lastName,
+                  firstname: user.firstName,
+                  lastname: user.lastName
+                }
+              },
+              upsert: false
+            }
+          };
+        }),
+        {
           updateOne: {
-            filter: { email: user.email },
+            filter: { email: ADMIN_USER.email },
             update: {
               $set: {
-                firstName: user.firstName,
-                lastName: user.lastName,
-                firstname: user.firstName,
-                lastname: user.lastName
+                ...ADMIN_USER,
+                firstname: ADMIN_USER.firstName,
+                lastname: ADMIN_USER.lastName,
+                languages: [],
+                profilePicture: "",
+                bio: "CouchMe review moderation account.",
+                verified: {
+                  email: true,
+                  university: true,
+                  phone: false
+                },
+                privacy: {
+                  showInstagram: false,
+                  showFacebook: false,
+                  showLinkedin: false,
+                  showWhatsapp: false,
+                  showPhone: false,
+                  showEmail: false
+                },
+                updatedAt: seedTime
+              },
+              $setOnInsert: {
+                _id: makeStableObjectId("couchme-admin-user"),
+                createdAt: seedTime,
+                joinedDate: seedTime,
+                joinDate: seedTime
               }
             },
-            upsert: false
+            upsert: true
           }
-        };
-      })
+        }
+      ]
     );
     const listingHostsByFrontendId = DEMO_LISTINGS.reduce(function(map, listing) {
       const hostEmail = HOST_EMAILS[listing.hostKey];
@@ -520,7 +570,7 @@ async function seedDemoListings() {
     console.log("Demo seed listings:", DEMO_LISTINGS.length);
     console.log("Existing listings polished:", EXISTING_LISTING_POLISH.length);
     console.log("Demo reviews seeded:", DEMO_REVIEWS.length);
-    console.log("User display records polished:", userResult.modifiedCount);
+    console.log("User/admin records updated:", userResult.modifiedCount + userResult.upsertedCount);
     console.log("Listings inserted:", result.upsertedCount);
     console.log("Listings modified:", result.modifiedCount);
     console.log("Reviews inserted:", reviewResult.upsertedCount);

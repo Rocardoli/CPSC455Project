@@ -28,11 +28,16 @@ import AdminRatings from './pages/Admin/AdminRatings';
 import AdminReports from './pages/Admin/AdminReports';
 
 
+function isAdminUser(user) {
+  return user?.role === 'admin' || user?.isAdmin === true;
+}
+
+
 function HomeRoute() {
   const { currentUser } = useAuth();
 
   if (currentUser) {
-    return <Navigate to="/browse" replace />;
+    return <Navigate to={isAdminUser(currentUser) ? "/admin/reports" : "/browse"} replace />;
   }
 
   return <Landing />;
@@ -53,6 +58,26 @@ function PublicOnlyRoute() {
   const { currentUser } = useAuth();
 
   if (currentUser) {
+    return <Navigate to={isAdminUser(currentUser) ? "/admin/reports" : "/browse"} replace />;
+  }
+
+  return <Outlet />;
+}
+
+function UserOnlyRoute() {
+  const { currentUser } = useAuth();
+
+  if (isAdminUser(currentUser)) {
+    return <Navigate to="/admin/reports" replace />;
+  }
+
+  return <Outlet />;
+}
+
+function AdminRoute() {
+  const { currentUser } = useAuth();
+
+  if (!isAdminUser(currentUser)) {
     return <Navigate to="/browse" replace />;
   }
 
@@ -80,16 +105,20 @@ function AppContent() {
             </Route>
 
             <Route element={<ProtectedRoute />}>
-              <Route path="/browse" element={<Browse />} />
-              <Route path="/listing/new" element={<CreateListing />} />
               <Route path="/listing/:id" element={<ListingDetail />} />
-              <Route path="/listing/:id/edit" element={<CreateListing />} />
-              <Route path="/profile/:id" element={<Profile />} />
-              <Route path="/bookings" element={<Bookings />} />
-              <Route path="/stays" element={<PastStays />} />
-              <Route path="/settings" element={<Settings />} />
-              <Route path="/admin/ratings" element={<AdminRatings />} />
-              <Route path="/admin/reports" element={<AdminReports />} />
+              <Route element={<UserOnlyRoute />}>
+                <Route path="/browse" element={<Browse />} />
+                <Route path="/listing/new" element={<CreateListing />} />
+                <Route path="/listing/:id/edit" element={<CreateListing />} />
+                <Route path="/profile/:id" element={<Profile />} />
+                <Route path="/bookings" element={<Bookings />} />
+                <Route path="/stays" element={<PastStays />} />
+                <Route path="/settings" element={<Settings />} />
+                <Route path="/admin/ratings" element={<AdminRatings />} />
+              </Route>
+              <Route element={<AdminRoute />}>
+                <Route path="/admin/reports" element={<AdminReports />} />
+              </Route>
             </Route>
 
             <Route path="*" element={<Navigate to="/" replace />} />
