@@ -34,10 +34,10 @@ Users can browse and filter lodging listings, create their own listings, submit 
 
 
 
-## Milestone 4
+## Milestone 5
 
 
-## XSS Security Assessment
+## XSS Security Assessment (Milestone 4)
 
 - https://drive.google.com/file/d/1vzdetsTjlve5OwfYl_VD5guD5pdUaPg1/view?usp=drive_link
 
@@ -116,13 +116,13 @@ team09/
 
 
 
-2. Switch to the `Milestone4` branch:
+2. Switch to the `FinalRelease` branch:
 
 
 
 ```bash
 
-git checkout Milestone4
+git checkout FinalRelease
 
 ```
 
@@ -188,17 +188,17 @@ docker compose up --build
 
 
 
-## Milestone 4 Documentation
+## Milestone 5 Documentation
 
 
 
-Detailed descriptions of the implemented Milestone 4 features, seeded test accounts, login credentials, and referral codes are available in:
+Detailed descriptions of the implemented Milestone 5 features, seeded test accounts, login credentials, and referral codes are available in:
 
 
 
 ```text
 
-doc/Milestone 4 Functionality.md
+doc/Milestone 5 Functionality.md
 
 ```
 
