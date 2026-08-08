@@ -82,6 +82,121 @@ Tipping was an optional feature and was removed from the final project scope so 
 
 
 
+
+## Key Features
+
+### 1. Browse and Preference Matching
+
+Users can browse available listings and apply search filters based on criteria such as age range, gender, university, language, rating, dates, stay length, and amenities.
+
+Users can also save guest preferences for faster matching, while hosts can set preferences for potential guests. Required preferences affect which listings or guests are considered valid matches, while Preferred preferences help prioritize better matches.
+
+![Browse and Preference Matching](doc/images/1.1.png)
+
+
+### 2. Listing Creation and Listing Details
+
+Users can create a place to host by providing listing information such as a title, description, location, availability, amenities, rules, guest capacity, and images.
+
+During listing creation, hosts can select a location on the map and choose a privacy radius. This allows the application to provide useful location information without publicly displaying the host's exact location.
+
+![Listing Creation and Location Privacy](doc/images/2.1.png)
+
+After a listing is created, other users can open its listing page to view detailed information such as images, host information, description, house rules, amenities, reviews, available dates, and approximate location before deciding whether to request a stay.
+
+![Listing Details](doc/screenshots/2.3.png)
+
+
+### 3. Booking Requests and Management
+
+Guests can request a stay directly from a listing by selecting available check in and check out dates.
+
+Users can view their bookings from either the guest or host perspective. Hosts can review incoming requests and approve, reject, cancel, or complete bookings depending on the current booking status.
+
+The booking system also works with host preferences. When reviewing a request, hosts can see when a requesting guest does not meet one of their Required or Preferred preferences.
+
+![Booking Requests and Management](doc/images/3.1.png)
+
+
+### 4. Completed Stays, Reviews, and Ratings
+
+Completed bookings appear in Past Stays and allow users to review people they actually stayed with.
+
+Guests can review hosts, while hosts can review guests. Users can also edit their own reviews after submission. Reviews are connected to completed bookings so that users cannot create reviews for unrelated stays.
+
+Creating or editing reviews updates the related ratings. CouchMe keeps guest and host ratings separate and also connects rating changes to the referral rating system.
+
+![Completed Stays, Reviews, and Ratings](doc/images/4.1.png)
+
+
+
+
+## Non-Trivial Elements
+
+### Filter and Preference System
+
+**Status: Finished**
+
+Users can save guest preferences, set host preferences, and manually apply filters while browsing listings. Required and Preferred weighting is used to control matching and ordering.
+
+### Rating System
+
+**Status: Finished**
+
+CouchMe maintains separate guest and host ratings. Ratings are also connected to the referral system, allowing ratings from referred users to affect the person who referred them.
+
+### Listing and Browse Pages
+
+**Status: Finished**
+
+Users can browse lodging listings, view important information at a glance, open individual listing pages, create listings, and request stays.
+
+### Map Browsing and Location Privacy
+
+**Status: Finished**
+
+Users can browse listing locations through the map. Hosts can select a listing location and control how accurately that location is displayed using the privacy radius.
+
+
+
+## Final Release
+
+### Milestone 5 Highlights
+
+Milestone 5 primarily focused on debugging, integration fixes, validation, and final application polish rather than adding another major workflow.
+
+#### Authentication and Navigation
+
+Authentication related routing was improved so that logged out users cannot access protected application pages and logged in users cannot unnecessarily return to the Login or Signup flow.
+
+Signup validation was also improved so required account information must be provided before registration can continue.
+
+#### Booking Improvements
+
+The booking workflow received additional validation and debugging to improve how booking dates and booking states are handled.
+
+Issues involving booking data and user IDs were also corrected to improve consistency between the frontend and MongoDB data.
+
+#### Listing Improvements
+
+Listing creation validation and availability date inputs were improved.
+
+Listings with missing or invalid images now use a consistent fallback image rather than displaying an image belonging to another listing.
+
+#### UI and Final Polish
+
+Several UI issues were corrected during the final milestone, including readability problems in dark mode and display issues on Bookings and Past Stays.
+
+#### Final Testing and Bug Resolution
+
+The application was tested across its main user flows, including authentication, listings, preferences, bookings, completed stays, reviews, and ratings.
+
+Release bugs were reviewed and either resolved or marked as Won't Fix with a documented reason where appropriate.
+
+
+
+
+
 ## XSS Security Assessment (Milestone 4)
 
 - https://drive.google.com/file/d/1vzdetsTjlve5OwfYl_VD5guD5pdUaPg1/view?usp=drive_link
