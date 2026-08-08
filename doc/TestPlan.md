@@ -258,6 +258,28 @@ Expected result:
 4. Leave and comback to page
 5. Number should be set
 
+### E2E Test 16: Review Reporting and Admin Moderation
+
+1. Log in as a regular user who can see a completed stay in **Past Stays**.
+2. Open **Past Stays**.
+3. Find a guest-to-host review that also appears on the related listing page.
+4. Click **Report** on that review.
+5. Select a report reason and submit the report.
+6. Log out.
+7. Log in as the admin account using `admin@couchme.local` and password `admin123`.
+8. Open the admin review reports page.
+9. Confirm the new report appears under **Pending**.
+10. Click **View listing** and confirm the related listing opens.
+11. Return to the reports page.
+12. Click **Dismiss** on the report.
+13. Confirm the report moves to **Dismissed** and the review remains visible on the listing page.
+14. Reopen the report.
+15. Confirm it returns to **Pending** and the review is still visible.
+16. Click **Delete Review**.
+17. Confirm the report moves to **Deleted**.
+18. Log in as a regular user and open the related listing page.
+
+
 ## Automation Tests
 
 1. cd into server directory
