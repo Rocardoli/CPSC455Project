@@ -193,8 +193,9 @@ The application was tested across its main user flows, including authentication,
 
 Release bugs were reviewed and either resolved or marked as Won't Fix with a documented reason where appropriate.
 
+#### Review Reporting and Moderation
 
-
+Users can report reviews from the Past Stays review area. Admin users can view reported reviews, open the related listing, dismiss reports that do not require action, delete inappropriate reviews from public listing pages, and reopen reports for another review.
 
 
 ## XSS Security Assessment (Milestone 4)
