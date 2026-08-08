@@ -157,7 +157,10 @@ Users can browse lodging listings, view important information at a glance, open 
 
 Users can browse listing locations through the map. Hosts can select a listing location and control how accurately that location is displayed using the privacy radius.
 
+### Review Reporting and Moderation
 
+**Status: Finished**  
+Users can report reviews from Past Stays. Admin users can review reported content, open the related listing, dismiss reports, delete inappropriate reviews from public listing pages, and reopen reports for another review.
 
 ## Final Release
 
