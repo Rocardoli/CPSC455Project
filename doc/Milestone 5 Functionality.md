@@ -26,7 +26,7 @@
 | Host Preferences Filters | Functional        | Non-Trivial    | Can be set in the users profile settings. Can set preferences on one acount, switch user's, and look for the listing on that account. User can set their preferences as a host to have their listing only be shown to people who meet their preferences. This includes an API for setting the preferences and backend functionality to apply the preferences. Weighting for these filters is now added, listings that don't meet the 'required' settings won't be shown to people who don't meet them, listing with the 'preferred' weight will be shown to everyone, but will notify the host if the preference isn't met. If an unmet preference is set to 'required' after the guest has made a request, it will be noted as not meeting a 'required' preferrence in the booking request on the Bookings page, vice versa. More filters will be added.
 | Search Filters | Functional        | Non-Trivial    | Now with ammenities and age range filters. Can be set on the browse page. Can apply filters to search for a listing. This includes an API backend functionality for filtering listings. Weighting here works the same as for the Guest Preferences. More filters will be added        |
 | Create listing / Host a place | Functional | Non-trivial | A logged-in user can create a new lodging listing from the Host a place page by entering listing details such as title, description, location, availability, amenities, rules, guest capacity, and images. The created listing is saved and can be opened as a normal listing detail page. |
-| Review reporting and moderation | Functional | Non-trivial | Users can report received reviews from the Past Stays page. Admin Mode opens a review report queue where reported reviews can be reviewed, dismissed, hidden from user-facing pages, or unhidden later. |
+Review reporting and moderation | Functional | Non-trivial | Users can report reviews from the Past Stays page. Admin users can log in with the seeded admin account, view reported reviews in a moderation queue, open the related listing, dismiss reports that do not require action, delete inappropriate reviews from user-facing pages, and reopen dismissed or deleted reports for another review.
 
 
 
@@ -63,5 +63,7 @@ Referral codes can be used during signup. Each referral code supports up to 5 us
 | Arshvir Bhandal | `ARSH2024` | Existing seeded referral code. |
 | Irwin Wang | `IRWIN024` | Existing seeded referral code. |
 | Rex Li | `REX20024` | Existing seeded referral code. |
+
+Admin Moderator | admin@couchme.local | admin123 | Seeded admin account for testing review reporting and moderation
 
 Note: `HAN2024` exists as Han Zhang's referral code, but it may already be at the maximum number of uses in the seeded data, so the codes above are safer for signup testing.
