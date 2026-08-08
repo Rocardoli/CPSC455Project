@@ -419,7 +419,9 @@ async function loginUser(email, password) {
       },
 
       preferences: user.preferences || {},
-      accountType: user.accountType || 'both'
+      accountType: user.accountType || 'both',
+      role: user.role || 'user',
+      isAdmin: user.role === 'admin' || user.isAdmin === true
     }
 
   };

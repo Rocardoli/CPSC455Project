@@ -189,6 +189,7 @@ async function updateReportStatus(reportId, status, adminId) {
     }
 
     const updatedAt = new Date();
+    const moderatorId = normaliseString(adminId);
 
     await db.collection("reports").updateOne(
         { _id: report._id },
@@ -197,10 +198,29 @@ async function updateReportStatus(reportId, status, adminId) {
                 status,
                 updatedAt,
                 resolvedAt: status === "new" ? null : updatedAt,
-                resolvedBy: status === "new" ? null : normaliseString(adminId)
+                resolvedBy: status === "new" ? null : moderatorId
             }
         }
     );
+
+    if (status === "new" || status === "dismissed") {
+        await db.collection("reviews").updateOne(
+            { _id: report.reviewId },
+            {
+                $set: {
+                    status: "visible",
+                    unhiddenBy: moderatorId || "admin",
+                    unhiddenAt: updatedAt,
+                    updatedAt
+                },
+                $unset: {
+                    hiddenReason: "",
+                    hiddenBy: "",
+                    hiddenAt: ""
+                }
+            }
+        );
+    }
 
     return {
         success: true,

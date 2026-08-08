@@ -230,10 +230,15 @@ async function loadListingRating(databaseListingId, setListingRating) {
   }
 }
 
+function isAdminUser(user) {
+  return user?.role === 'admin' || user?.isAdmin === true;
+}
+
 export default function ListingDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const { currentUser } = useAuth();
+  const isAdmin = isAdminUser(currentUser);
 
   // State
   const [apiListingData, setApiListingData] = useState(null);
@@ -709,7 +714,7 @@ export default function ListingDetail() {
           </div>
 
           {/* ---- RIGHT COLUMN — BOOKING WIDGET ---- */}
-          <aside className="listing-detail-right" aria-label="Booking">
+          {!isAdmin && <aside className="listing-detail-right" aria-label="Booking">
             <Paper className="booking-widget" elevation={0}>
               <div className="free-badge">
                 <ShieldIcon sx={{ fontSize: 22 }} />
@@ -811,11 +816,11 @@ export default function ListingDetail() {
                 ))}
               </div>
             </Paper>
-          </aside>
+          </aside>}
         </div>
 
         {/* ====== MOBILE STICKY BOOKING BAR ====== */}
-        <div className="mobile-booking-bar">
+        {!isAdmin && <div className="mobile-booking-bar">
           <div className="mobile-bar-content">
             <Box>
               <div className="mobile-free-label">FREE</div>
@@ -838,7 +843,7 @@ export default function ListingDetail() {
               Request to Book
             </Button>
           </div>
-        </div>
+        </div>}
 
         {/* ====== PHOTO DIALOG / CAROUSEL ====== */}
         <Dialog
