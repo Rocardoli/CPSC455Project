@@ -104,7 +104,7 @@ During listing creation, hosts can select a location on the map and choose a pri
 
 After a listing is created, other users can open its listing page to view detailed information such as images, host information, description, house rules, amenities, reviews, available dates, and approximate location before deciding whether to request a stay.
 
-![Listing Details](doc/screenshots/2.3.png)
+![Listing Details](doc/images/2.3.png)
 
 
 ### 3. Booking Requests and Management
