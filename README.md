@@ -36,6 +36,51 @@ Users can browse and filter lodging listings, create their own listings, submit 
 
 ## Milestone 5
 
+## Goals
+
+### Student Hosting and Booking
+
+The original goal was to create a web application where students could host lodgings for other students and where guests and hosts could find people who matched their preferences.
+
+**Status: Met**
+
+The final application allows users to create listings with information such as images, descriptions, availability, amenities, rules, and location information. Guests can browse listings and request stays, while hosts can review and manage incoming booking requests.
+
+The preference system also allows guests to find listings that better match their needs and allows hosts to specify preferences for potential guests.
+
+### Safety and Trust
+
+The original application placed a strong focus on creating a safer environment for students arranging stays with one another through university based access, referrals, ratings, and preference matching.
+
+**Status: Met**
+
+The final application supports this goal through university email validation, limited use referral codes, separate guest and host ratings, referral based rating updates, guest and host preferences, completed stay reviews, and review reporting and moderation.
+
+### Communication Between Guests and Hosts
+
+The original application planned to provide an internal messaging system and potentially video calls.
+
+**Status: Changed**
+
+The internal messaging and video calling features were removed after the project scope changed. Instead, the final application allows available contact information such as email, phone number, and social media information to be shared through the booking workflow so guests and hosts can continue communication outside the application.
+
+### Stay History
+
+The original application planned to keep a history of stays for both guests and hosts.
+
+**Status: Met**
+
+Completed bookings are recorded and displayed through the Past Stays functionality. Stay history is also connected to the review system because reviews can only be created after a completed stay.
+
+### Tipping
+
+The original proposal considered allowing guests to tip hosts for their hospitality.
+
+**Status: Dropped**
+
+Tipping was an optional feature and was removed from the final project scope so development could remain focused on the core listing, preference, booking, review, and trust workflows.
+
+
 
 ## XSS Security Assessment (Milestone 4)
 
